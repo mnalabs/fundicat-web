@@ -754,3 +754,45 @@ a.contact-card b { color: var(--link); }
 #main.seo-pre { min-height: 100vh; }
 #main.seo-pre > * { visibility: hidden; animation: seo-show 0s 4s forwards; }
 @keyframes seo-show { to { visibility: visible; } }
+
+/* Recollida en punt o taquilla (InPost…) */
+.tag-pick { font-style: normal; font-size: .72rem; font-weight: 600; background: var(--bg-soft, #f5f5f7); color: var(--ink); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+.pickup-picker { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line, #d2d2d7); }
+.pickup-picker > p { margin: 0 0 10px; }
+.pickup-picker .pay-options { max-height: 340px; overflow: auto; }
+
+/* Foto del producte a pantalla gran (clic a la foto) */
+.pdp-media img.art { cursor: zoom-in; }
+.zoom-hint { margin: 8px 0 0; text-align: center; }
+body.lb-open { overflow: hidden; }
+.lightbox { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, var(--bg) 97%, transparent); }
+.lb-stage { position: absolute; inset: 64px 84px 112px; display: grid; place-items: center; overflow: hidden; }
+.lb-img { max-width: calc(100vw - 168px); max-height: calc(100vh - 176px); object-fit: contain; cursor: zoom-in; user-select: none; -webkit-user-drag: none; transition: transform .18s ease; }
+.lb-img.is-zoom { transform: scale(2.2); cursor: zoom-out; transition: none; }
+.lb-btn { position: absolute; z-index: 2; border: 0; background: none; color: var(--ink); cursor: pointer; line-height: 1; border-radius: 999px; }
+.lb-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.lb-close { top: 14px; right: 18px; width: 44px; height: 44px; font-size: 30px; }
+.lb-nav { top: 50%; transform: translateY(-50%); width: 48px; height: 72px; font-size: 40px; }
+.lb-prev { left: 14px; }
+.lb-next { right: 14px; }
+.lb-thumbs { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; gap: 8px; justify-content: center; padding: 0 16px; overflow-x: auto; }
+@media (max-width: 700px) {
+  .lb-stage { inset: 56px 8px 96px; }
+  .lb-img { max-width: calc(100vw - 16px); max-height: calc(100vh - 152px); }
+  .lb-nav { display: none; }
+}
+
+/* Novetats i ofertes: subscripció al peu i casella al pagament */
+.news { display: flex; gap: 16px 28px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 20px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line, #d2d2d7); }
+.news-text { display: grid; gap: 2px; max-width: 420px; font-size: .9rem; }
+.news-text span { color: var(--muted, #6e6e73); }
+.news-form { display: flex; gap: 8px; flex: 1 1 280px; max-width: 420px; }
+.news-form input { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid var(--line, #d2d2d7); border-radius: 999px; background: var(--bg, #fff); color: var(--ink); font: inherit; }
+#news-msg { flex-basis: 100%; margin: 0; color: var(--muted, #6e6e73); }
+.check-opt { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 4px; font-size: .92rem; line-height: 1.4; }
+.check-opt input { margin-top: 3px; }
+
+/* «Comprar ara» (compra directa) */
+.buy-now { margin-top: 12px; }
+.direct-box { margin-bottom: 18px; }
+.direct-box p { margin: 0 0 4px; }

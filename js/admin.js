@@ -172,6 +172,7 @@
     comandes: '<path d="M4 4h16v16H4zM4 9h16M9 9v11"/>',
     seguiment: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>',
     pressupostos: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+    marqueting: '<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>',
     productes: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
     anuncis: '<path d="M4 10v4h3l6 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
     portada: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/>',
@@ -206,7 +207,7 @@
     draft.config.company = { name: "Fundicat", nif: "", address: "", registry: "", email: "fundicatsl@gmail.com", phone: "623 008 521", ...(draft.config.company || {}) };
     const s = draft.config.shipping || (draft.config.shipping = {});
     draft.config.cancel = { hours: 24, ...(draft.config.cancel || {}) };
-    s.packlink = { enabled: false, marginPct: 0, marginFixed: 0, addVat: false, ...(s.packlink || {}) };
+    s.packlink = { enabled: false, marginPct: 0, marginFixed: 0, addVat: false, pickupEnabled: true, pickupCarriers: 'InPost', ...(s.packlink || {}) };
     s.packlink.box = { l: 30, w: 20, h: 15, ...(s.packlink.box || {}) };
     if (!Array.isArray(s.packlink.disabled)) s.packlink.disabled = [];
     const SH = window.FundicatShipping;
@@ -242,6 +243,7 @@
           ${nav('comandes', 'Comandes', newOrders)}
           ${nav('seguiment', 'Enviaments')}
           ${nav('pressupostos', 'Pressupostos', newQuotes)}
+          ${nav('marqueting', 'Màrqueting')}
           <p class="side-group">Botiga</p>
           ${nav('productes', 'Productes')}
           ${nav('portada', 'Portada')}
@@ -943,8 +945,9 @@
                 </dl>
                 ${o.delivery?.carrierCost != null ? `<dl class="meta"><div><dt>Ha pagat el client</dt><dd>${o.shipping ? eur(o.shipping) : 'Res'}${o.delivery.free ? ' <span class="badge badge-ok">Enviament gratuït</span>' : ''}</dd></div><div><dt>Et cobra el transportista</dt><dd>${eur(o.delivery.carrierCost)} <span class="muted small">amb IVA</span></dd></div><div><dt>Diferència</dt><dd class="${o.shipping - o.delivery.carrierCost < 0 ? 'low' : ''}">${eur(o.shipping - o.delivery.carrierCost)}</dd></div></dl>` : ''}
                 ${o.labelError ? `<p class="small low">Error en crear l'etiqueta automàtica: ${esc(o.labelError)}</p>` : ''}
+                ${o.delivery?.pickupPoint ? `<div class="notice"><p class="small"><b>Recollida en punt: el client ha triat aquest punt.</b></p><p class="small">${esc(o.delivery.pickupPoint.name)}<br>${esc(o.delivery.pickupPoint.address)}<br>${esc(o.delivery.pickupPoint.zip)} ${esc(o.delivery.pickupPoint.city)}<br><span class="muted">Codi del punt: ${esc(o.delivery.pickupPoint.id)}</span></p><p class="muted small">A Packlink PRO, crea l'enviament amb el mateix servei i tria aquest punt com a destinació.</p></div>` : ''}
                 ${isCarrier(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${esc(o.delivery.carrier || '')}${o.delivery.service ? ` · ${esc(o.delivery.service)}` : ''}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p>
-                  <p class="muted small">Crea l'enviament a Packlink PRO amb aquest transportista${o.delivery.packages?.[0] ? ` (${o.delivery.packages.length > 1 ? `${o.delivery.packages.length} paquets: ` : 'paquet de '}${o.delivery.packages.map((p) => `${esc(p.length)} × ${esc(p.width)} × ${esc(p.height)} cm, ${esc(p.weight)} kg`).join(' + ')})` : ''} i després desa aquí el número de seguiment.</p></div>` : ''}
+                  <p class="muted small">Crea l'enviament a Packlink PRO amb aquest transportista${o.delivery.packages?.[0] ? ` (${o.delivery.packages.length > 1 ? `${o.delivery.packages.length} paquets: ` : 'paquet de '}${o.delivery.packages.map((p) => `${esc(p.length)} × ${esc(p.width)} × ${esc(p.height)} cm, ${esc(p.weight)} kg`).join(' + ')})` : ''} i després desa aquí el número de seguiment.</p>${/inpost/i.test(`${o.delivery.carrier || ''} ${o.delivery.service || o.delivery.name || o.delivery.label || ''}`) ? '<p class="muted small"><b>InPost:</b> el paquet el deixes tu en una taquilla o punt InPost (a Packlink PRO tries quin i, a la taquilla, escanejes el codi de l\'etiqueta).</p>' : ''}</div>` : ''}
                 ${isPickup(o)
                   ? '<p class="muted small">El client la recull al taller: no cal etiqueta. Avisa\'l quan estigui a punt i marca-la com a lliurada.</p>'
                   : isCarrier(o) ? ''
@@ -1228,6 +1231,173 @@
     }));
   };
 
+  // ----- Màrqueting: correus a qui ha acceptat rebre novetats i ofertes -----
+  const MKT_COUNTRIES = ['Espanya', 'Portugal', 'Itàlia', 'França', 'Alemanya'];
+  const MKT_ZONES = [['Catalunya', '08,17,25,43'], ['Barcelona', '08'], ['Girona', '17'], ['Lleida', '25'], ['Tarragona', '43'], ['Balears', '07'], ['Madrid', '28'], ['País Valencià', '03,12,46'], ['Andalusia', '04,11,14,18,21,23,29,41']];
+  const mktState = { count: null, timer: 0 };
+
+  VIEWS.marqueting = () => {
+    if (BE.mode !== 'supabase') return '<div class="page"><div class="page-head"><h1>Màrqueting</h1></div><div class="empty">Els correus només funcionen amb la botiga connectada a Supabase.</div></div>';
+    const cats = draft.categories || [];
+    const prods = draft.products || [];
+    return `
+      <div class="page">
+        <div class="page-head"><h1>Màrqueting</h1></div>
+        <div class="note">Només escrius a qui ha <b>acceptat rebre novetats i ofertes</b> (casella al pagament o subscripció confirmada al peu de la web) o als contactes que afegeixes tu amb el seu permís. Cada correu porta el nom i l'adreça de l'empresa i un enllaç per donar-se de baixa. El pla gratuït de Resend deixa enviar uns 100 correus al dia (3.000 al mes).</div>
+
+        <section class="card">
+          <h2>Contactes</h2>
+          <div id="mkt-stats" class="muted">Carregant…</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btn btn-ghost btn-sm" id="mkt-csv">Descarrega els contactes (CSV)</button>
+          </div>
+          <details style="margin-top:12px"><summary>Afegeix contactes que t'han donat permís</summary>
+            <div style="margin-top:10px">
+              <label class="field"><span>Un contacte per línia: correu, nom</span><textarea id="mkt-add-list" rows="4" placeholder="anna@exemple.com, Anna Puig"></textarea></label>
+              <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="mkt-add-ok" style="margin-top:3px"> Confirmo que aquestes persones m'han donat permís per escriure'ls amb novetats i ofertes.</label>
+              <button type="button" class="btn btn-ghost btn-sm" id="mkt-add">Afegeix-los</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <h2>A qui</h2>
+          <form id="mkt-filters" class="col" novalidate>
+            <div><span class="muted small">País</span><div class="checks">${MKT_COUNTRIES.map((c) => `<label><input type="checkbox" name="country" value="${esc(c)}"> ${esc(c)}</label>`).join('')}</div></div>
+            <label class="field"><span>Zona (inici del codi postal, separats per comes)</span><input name="zipPrefixes" placeholder="08, 17, 25, 43"><small>Per exemple, 08 = Barcelona. Tria una zona ràpida:</small></label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">${MKT_ZONES.map(([n, v]) => `<button type="button" class="btn btn-ghost btn-sm" data-zone="${esc(v)}">${esc(n)}</button>`).join('')}<button type="button" class="btn btn-ghost btn-sm" data-zone="">Totes</button></div>
+            <div><span class="muted small">Idioma</span><div class="checks">${[['ca', 'Català'], ['es', 'Castellà'], ['en', 'Anglès'], ['it', 'Italià']].map(([v, n]) => `<label><input type="checkbox" name="language" value="${v}"> ${n}</label>`).join('')}</div></div>
+            <div class="row">
+              <label class="field"><span>Compres</span><select name="purchase"><option value="">Tots els contactes</option><option value="bought">Els que ja han comprat</option><option value="never">Els que mai han comprat</option></select></label>
+              <label class="field"><span>Han comprat almenys</span><div class="prefix" data-suffix="comandes"><input name="minOrders" type="number" min="0" step="1" placeholder="0"></div></label>
+            </div>
+            <div class="row">
+              <label class="field"><span>Última compra fa menys de</span><div class="prefix" data-suffix="dies"><input name="lastOrderWithinDays" type="number" min="0" step="1" placeholder="—"></div></label>
+              <label class="field"><span>No compren des de fa més de</span><div class="prefix" data-suffix="dies"><input name="noOrderForDays" type="number" min="0" step="1" placeholder="—"></div><small>Hi entren també els que mai han comprat.</small></label>
+            </div>
+            <label class="field"><span>Han comprat algun d'aquests productes (Ctrl o ⌘ per triar-ne més d'un)</span><select name="products" multiple size="6">${prods.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.variant ? ` · ${esc(p.variant)}` : ''}</option>`).join('')}</select></label>
+            <div><span class="muted small">Han comprat de la categoria</span><div class="checks">${cats.map((c) => `<label><input type="checkbox" name="categories" value="${esc(c.id)}"> ${esc(c.name)}</label>`).join('')}</div></div>
+          </form>
+          <div id="mkt-count" class="notice" style="margin-top:12px">Calculant…</div>
+        </section>
+
+        <section class="card">
+          <h2>Què envies</h2>
+          <form id="mkt-compose" class="col" novalidate>
+            <label class="field"><span>Assumpte</span><input name="subject" maxlength="150" placeholder="Novetats d'aquest mes"></label>
+            <label class="field"><span>Text</span><textarea name="body" rows="9" placeholder="Hola {nom},&#10;&#10;Aquest mes hem afegit…&#10;&#10;Una abraçada."></textarea><small>Deixa una línia en blanc entre paràgrafs. <code>{nom}</code> es canvia pel nom de cada persona. El text s'envia igual a tothom, així que tria un sol idioma (pots filtrar per idioma a dalt).</small></label>
+            <div class="row">
+              <label class="field"><span>Text del botó (opcional)</span><input name="ctaLabel" maxlength="60" placeholder="Veure la botiga"></label>
+              <label class="field"><span>Enllaç del botó</span><input name="ctaUrl" type="url" placeholder="https://fundicat.store/"></label>
+            </div>
+            <label class="field"><span>Correu per a la prova</span><input name="test" type="email" placeholder="el-teu-correu@exemple.com"></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost" id="mkt-test">Envia'm una prova</button>
+              <button type="button" class="btn" id="mkt-send">Envia a tots els contactes triats</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card card-flush">
+          <div class="card-head" style="padding:16px 20px 0"><h2>Enviaments anteriors</h2></div>
+          <div id="mkt-history" class="muted" style="padding:0 20px 16px">Carregant…</div>
+        </section>
+      </div>`;
+  };
+
+  BINDS.marqueting = () => {
+    if (BE.mode !== 'supabase') return;
+    const ff = $('#mkt-filters'); const cf = $('#mkt-compose');
+    const readFilters = () => {
+      const v = (n) => $$(`[name="${n}"]:checked`, ff).map((x) => x.value);
+      const num = (n) => Number(ff.elements[n].value) || 0;
+      return {
+        country: v('country'), language: v('language'), categories: v('categories'),
+        zipPrefixes: ff.elements.zipPrefixes.value.split(/[,;\s]+/).filter(Boolean),
+        purchase: ff.elements.purchase.value, minOrders: num('minOrders'), lastOrderWithinDays: num('lastOrderWithinDays'), noOrderForDays: num('noOrderForDays'),
+        products: [...ff.elements.products.selectedOptions].map((o) => o.value),
+      };
+    };
+    const paintStats = (a) => {
+      $('#mkt-stats').innerHTML = `<b>${a.subscribed}</b> han acceptat rebre correus · ${a.pending} pendents de confirmar · ${a.unsubscribed} donats de baixa`;
+    };
+    const refreshCount = async () => {
+      const box = $('#mkt-count'); if (!box) return;
+      box.textContent = 'Calculant…';
+      try {
+        const a = await BE.mkt('mkt-audience', { filters: readFilters() });
+        if (!$('#mkt-count')) return;
+        mktState.count = a.count; paintStats(a);
+        box.innerHTML = a.count
+          ? `<b>${a.count}</b> ${a.count === 1 ? 'contacte rebrà' : 'contactes rebran'} aquest correu.<br><span class="muted small">${a.sample.map((c) => esc(c.name || c.email)).join(', ')}${a.count > a.sample.length ? '…' : ''}</span>`
+          : (a.subscribed ? 'Cap contacte amb aquests filtres.' : 'Encara no hi ha cap contacte que hagi acceptat rebre correus. Al pagament hi ha una casella opcional i al peu de la botiga un formulari de subscripció.');
+      } catch (err) { box.textContent = ''; handle(err); }
+    };
+    const later = () => { clearTimeout(mktState.timer); mktState.timer = setTimeout(refreshCount, 450); };
+    ff.addEventListener('input', later); ff.addEventListener('change', later);
+    $$('[data-zone]', ff).forEach((b) => b.addEventListener('click', () => { ff.elements.zipPrefixes.value = b.dataset.zone.split(',').join(', '); later(); }));
+    refreshCount();
+
+    const paintHistory = async () => {
+      try {
+        const { campaigns } = await BE.mkt('mkt-campaigns');
+        $('#mkt-history').innerHTML = campaigns.length
+          ? `<table class="list"><thead><tr><th>Data</th><th>Assumpte</th><th class="num">Contactes</th><th class="num">Enviats</th><th class="num">Errors</th></tr></thead><tbody>${campaigns.map((c) => `<tr style="cursor:default"><td>${fmtDate(c.created_at)}</td><td>${esc(c.subject)}${c.kind === 'test' ? ' <span class="badge">Prova</span>' : ''}${c.error ? `<br><span class="muted small low">${esc(c.error)}</span>` : ''}</td><td class="num">${c.recipients}</td><td class="num">${c.sent}</td><td class="num ${c.failed ? 'low' : ''}">${c.failed}</td></tr>`).join('')}</tbody></table>`
+          : 'Encara no has enviat cap correu.';
+      } catch (err) { $('#mkt-history').textContent = ''; handle(err); }
+    };
+    paintHistory();
+
+    const payload = () => ({ subject: cf.elements.subject.value, body: cf.elements.body.value, ctaLabel: cf.elements.ctaLabel.value, ctaUrl: cf.elements.ctaUrl.value, filters: readFilters(), lang: readFilters().language[0] || 'ca' });
+    $('#mkt-test').addEventListener('click', async (e) => {
+      const to = cf.elements.test.value.trim();
+      if (!to) { cf.elements.test.focus(); toast('Escriu el correu on vols rebre la prova.', true); return; }
+      const btn = e.currentTarget; btn.disabled = true;
+      try { await BE.mkt('mkt-send', { ...payload(), test: to }); toast(`Prova enviada a ${to}.`); paintHistory(); } catch (err) { handle(err); }
+      btn.disabled = false;
+    });
+    $('#mkt-send').addEventListener('click', async (e) => {
+      const n = mktState.count || 0;
+      if (!n) { toast('No hi ha cap contacte amb aquests filtres.', true); return; }
+      if (!cf.elements.subject.value.trim() || !cf.elements.body.value.trim()) { toast('Escriu l\'assumpte i el text.', true); return; }
+      if (!confirm(`Enviaràs aquest correu a ${n} ${n === 1 ? 'contacte' : 'contactes'}. No es pot desfer. Vols continuar?`)) return;
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Enviant…';
+      try {
+        const r = await BE.mkt('mkt-send', payload());
+        toast(r.failed ? `Enviats ${r.sent} de ${r.recipients}. Alguns han fallat: mira l'historial.` : `Enviat a ${r.sent} contactes.`, !!r.failed);
+        paintHistory();
+      } catch (err) { handle(err); }
+      btn.disabled = false; btn.textContent = 'Envia a tots els contactes triats';
+    });
+
+    $('#mkt-csv').addEventListener('click', async () => {
+      try {
+        const { contacts } = await BE.mkt('mkt-contacts');
+        const cols = ['email', 'name', 'country', 'zip', 'lang', 'consent', 'consent_at', 'consent_source', 'unsubscribed_at', 'created_at'];
+        const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = '﻿' + [cols.join(','), ...contacts.map((c) => cols.map((k) => q(c[k])).join(','))].join('\r\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'contactes.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+      } catch (err) { handle(err); }
+    });
+    $('#mkt-add').addEventListener('click', async (e) => {
+      const list = $('#mkt-add-list').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+        const parts = l.split(/[,;\t]/).map((x) => x.trim()); const email = parts.find((x) => x.includes('@')) || '';
+        return { email, name: parts.filter((x) => x && x !== email).join(' ') };
+      });
+      if (!list.length) { toast('Escriu algun correu.', true); return; }
+      if (!$('#mkt-add-ok').checked) { toast('Cal confirmar que tenen el seu permís.', true); return; }
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        const r = await BE.mkt('mkt-add', { contacts: list, consent: true });
+        toast(`${r.added} contactes afegits${r.skipped ? ` (${r.skipped} correus no vàlids)` : ''}.`);
+        $('#mkt-add-list').value = ''; $('#mkt-add-ok').checked = false; refreshCount();
+      } catch (err) { handle(err); }
+      btn.disabled = false;
+    });
+  };
+
   // ----- Configuració -----
   VIEWS.configuracio = () => `
     <div class="page page-narrow">
@@ -1297,6 +1467,9 @@
           <label class="field"><span>Més un import fix</span><div class="prefix" data-suffix="€"><input data-f="config.shipping.packlink.marginFixed" data-type="number" type="number" min="0" max="50" step="0.05"></div><small>Per cobrir embalatge i gestió. Tot a 0 = el client paga exactament el que cobra Packlink.</small></label>
         </div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.addVat"> Els preus de Packlink no porten IVA: afegir-hi el 21%</label>
+        <h3 style="margin-top:18px">Recollida en punt o taquilla</h3>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.pickupEnabled"> Oferir també la recollida en un punt o taquilla (el client tria el més proper)</label>
+        <label class="field" style="max-width:420px"><span>Transportistes que ho ofereixen</span><input data-f="config.shipping.packlink.pickupCarriers" maxlength="120" placeholder="InPost"><small>Noms separats per comes (p. ex. <code>InPost</code>). Només surten els que Packlink ofereix per a l'adreça del client. InPost surt a Packlink com a <code>Mondial Relay</code>: si el desactives a la llista de dalt, tampoc surt aquí.</small></label>
         <label class="field" style="max-width:340px"><span>Enviament gratuït a partir de</span><div class="prefix" data-suffix="€"><input id="free-from" type="number" min="0" step="1" value="${Number(draft.config.shipping.zones?.[0]?.freeFrom) || 0}"></div><small>Quan la comanda arriba a aquest import, el transportista més barat és gratuït per al client (les opcions més ràpides només paguen la diferència; el cost el pagues tu). 0 = no n'hi ha. S'aplica a totes les zones; per posar un import diferent a cada zona, canvia'l a la taula de tarifes.</small></label>
         <p class="muted small">Caixa estàndard, per als productes que no tenen mides pròpies. Si la cistella té molts productes, es reparteixen sols en diversos paquets (com a molt 30 kg i 100 cm d'alt cadascun):</p>
         <div class="row" style="grid-template-columns:repeat(3,1fr)">
@@ -1390,14 +1563,27 @@
     draft.config.shipping.packlink.disabled = list;
     markDirty(); paintDisabled();
   }
+  // Llista fixa dels transportistes que han sortit alguna vegada en consultar preus, amb un interruptor cadascun.
   function paintDisabled() {
     const box = $('#pl-disabled'); if (!box) return;
-    const list = draft.config.shipping.packlink.disabled || [];
-    box.innerHTML = list.length ? `<p class="muted small" style="margin-bottom:6px">Transportistes desactivats (no es mostren mai als clients):</p><div style="display:flex;gap:8px;flex-wrap:wrap">${list.map((n) => `<span class="badge">${esc(n)} <button type="button" class="link-btn" data-enable="${esc(n)}" style="margin-left:4px">Activa</button></span>`).join('')}</div>` : '';
-    $$('[data-enable]', box).forEach((b) => b.addEventListener('click', () => {
-      setCarrier(b.dataset.enable, true);
-      $$('[data-carrier]').forEach((c) => { if (c.dataset.carrier.toLowerCase() === b.dataset.enable.toLowerCase()) c.checked = true; });
+    const pk = draft.config.shipping.packlink;
+    const names = [...new Set([...(pk.seen || []), ...(pk.disabled || [])])].sort((a, b) => a.localeCompare(b));
+    // Els interruptors de la taula de preus segueixen aquesta llista.
+    $$('#pl-result [data-carrier]').forEach((c) => { c.checked = carrierOn(c.dataset.carrier); });
+    if (!names.length) {
+      box.innerHTML = '<p class="muted small">Consulta els preus aquí a dalt una vegada: després et sortiran tots els transportistes en una llista perquè triïs amb quins treballes.</p>';
+      return;
+    }
+    box.innerHTML = `<h3 style="margin:6px 0 4px">Amb quins transportistes treballes</h3>
+      <p class="muted small">Els clients només veuen els que tenen l'interruptor activat. Els canvis s'apliquen en prémer «Desa».</p>
+      <div class="carrier-list">${names.map((n) => `<div class="carrier-row">${carrierSwitch(n)}<span>${esc(n)}</span><button type="button" class="link-btn" data-only="${esc(n)}">Només aquest</button></div>`).join('')}</div>
+      <p style="margin:10px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-all-on>Activa'ls tots</button></p>`;
+    $$('[data-carrier]', box).forEach((c) => c.addEventListener('change', () => setCarrier(c.dataset.carrier, c.checked)));
+    $$('[data-only]', box).forEach((b) => b.addEventListener('click', () => {
+      pk.disabled = names.filter((n) => n.toLowerCase() !== b.dataset.only.toLowerCase());
+      markDirty(); paintDisabled();
     }));
+    $('[data-all-on]', box).addEventListener('click', () => { pk.disabled = []; markDirty(); paintDisabled(); });
   }
   BINDS.configuracio = () => {
     bindFields($('#main'), draft);
@@ -1417,6 +1603,14 @@
       try {
         const r = await BE.packlinkPrices({ country: f.country.value, zip: f.zip.value, kg: Number(f.kg.value), l, w, h });
         const m = r.margin;
+        {
+          // Recorda els transportistes que han sortit perquè quedin a la llista fixa.
+          const pk = draft.config.shipping.packlink;
+          const before = (pk.seen || []).length;
+          pk.seen = [...new Set([...(pk.seen || []), ...r.services.map((s) => s.carrier).filter(Boolean)])];
+          if (pk.seen.length !== before) markDirty();
+        }
+        paintDisabled();
         const rows = r.services.map((s, i) => `<tr style="cursor:default"><td>${carrierSwitch(s.carrier)}</td><td>${esc(s.carrier)}${i === 0 ? ' <span class="badge badge-ok">Més barat</span>' : ''}</td><td>${esc(s.name)}</td><td>${s.hours ? (s.hours < 48 ? `${s.hours} h` : `${Math.round(s.hours / 24)} dies`) : esc(s.time) || '—'}</td><td>${eur(s.total)}${s.base ? `<br><span class="muted small">${eur(s.base)} + IVA ${eur(s.tax)}</span>` : ''}</td><td><b>${eur(s.client)}</b></td></tr>`).join('');
         out.onchange = (ev) => { const c = ev.target.closest('[data-carrier]'); if (c) setCarrier(c.dataset.carrier, c.checked); };
         out.innerHTML = r.services.length ? `<div style="overflow-x:auto"><table class="list"><thead><tr><th>Hi treballo</th><th>Transportista</th><th>Servei</th><th>Trànsit</th><th>Cobra Packlink</th><th>Pagaria el client</th></tr></thead><tbody>${rows}</tbody></table></div>

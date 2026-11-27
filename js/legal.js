@@ -42,14 +42,15 @@
           <li><b>Comandes:</b> nom, correu, telèfon, adreça d'enviament i, si ho indiqueu, el NIF. Per preparar i enviar la comanda, fer la factura i atendre incidències o devolucions.</li>
           <li><b>Pressupostos i contacte:</b> nom, correu, telèfon i el que ens expliqueu. Per respondre-us i preparar el pressupost.</li>
           <li><b>Seguiment de la comanda:</b> el número de comanda i el correu, només per mostrar-vos l'estat de l'enviament.</li>
+          <li><b>Novetats i ofertes:</b> només si ho accepteu (casella opcional al pagament o subscripció confirmada per correu): nom, correu i, si els teniu, país i codi postal, per enviar-vos novetats i ofertes. Us en podeu donar de baixa en qualsevol moment amb l'enllaç de cada correu.</li>
         </ul>
-        <p>No fem servir les dades per a publicitat ni les venem a ningú.</p>
+        <p>No venem les dades a ningú, i només us enviem novetats i ofertes si ho heu acceptat.</p>
         <h2>Base legal</h2>
-        <p>L'execució del contracte de compra o de la petició de pressupost que ens feu, i el compliment de les obligacions fiscals i comptables.</p>
+        <p>L'execució del contracte de compra o de la petició de pressupost que ens feu, i el compliment de les obligacions fiscals i comptables. Per a les novetats i ofertes, el vostre consentiment, que podeu retirar en qualsevol moment.</p>
         <h2>Quant de temps les guardem</h2>
         <p>Mentre duri la relació comercial i, després, el temps que exigeix la llei (per exemple, sis anys per a la documentació comptable).</p>
         <h2>Qui més les pot veure</h2>
-        <p>Només els proveïdors que necessitem per funcionar, amb contracte d'encàrrec de tractament: Supabase (base de dades), Stripe (pagaments amb targeta: les dades de la targeta les gestiona Stripe i nosaltres no les veiem), GitHub (allotjament de la web), Packlink i el transportista que trieu (enviament). Alguns d'aquests proveïdors poden tractar dades fora de la Unió Europea, amb les garanties que preveu el RGPD (clàusules contractuals tipus o el Marc de Privadesa de Dades UE–EUA).</p>
+        <p>Només els proveïdors que necessitem per funcionar, amb contracte d'encàrrec de tractament: Supabase (base de dades), Resend (correus), Stripe (pagaments amb targeta: les dades de la targeta les gestiona Stripe i nosaltres no les veiem), GitHub (allotjament de la web), Packlink i el transportista que trieu (enviament). Alguns d'aquests proveïdors poden tractar dades fora de la Unió Europea, amb les garanties que preveu el RGPD (clàusules contractuals tipus o el Marc de Privadesa de Dades UE–EUA).</p>
         <h2>Els vostres drets</h2>
         <p>Podeu demanar l'accés, la rectificació, la supressió, l'oposició, la limitació i la portabilitat de les vostres dades escrivint a <a href="mailto:${d.email}">${d.email}</a>. Si creieu que no les tractem bé, podeu reclamar a l'Agència Espanyola de Protecció de Dades (aepd.es).</p>
         <h2>Galetes</h2>
@@ -100,14 +101,15 @@
           <li><b>Pedidos:</b> nombre, correo, teléfono, dirección de envío y, si lo indica, el NIF. Para preparar y enviar el pedido, emitir la factura y atender incidencias o devoluciones.</li>
           <li><b>Presupuestos y contacto:</b> nombre, correo, teléfono y lo que nos explique. Para responderle y preparar el presupuesto.</li>
           <li><b>Seguimiento del pedido:</b> el número de pedido y el correo, solo para mostrarle el estado del envío.</li>
+          <li><b>Novedades y ofertas:</b> solo si lo acepta (casilla opcional al pagar o suscripción confirmada por correo): nombre, correo y, si los tenemos, país y código postal, para enviarle novedades y ofertas. Puede darse de baja en cualquier momento con el enlace de cada correo.</li>
         </ul>
-        <p>No usamos los datos para publicidad ni los vendemos a nadie.</p>
+        <p>No vendemos los datos a nadie, y solo le enviamos novedades y ofertas si lo ha aceptado.</p>
         <h2>Base legal</h2>
-        <p>La ejecución del contrato de compra o de la solicitud de presupuesto que nos hace, y el cumplimiento de las obligaciones fiscales y contables.</p>
+        <p>La ejecución del contrato de compra o de la solicitud de presupuesto que nos hace, y el cumplimiento de las obligaciones fiscales y contables. Para las novedades y ofertas, su consentimiento, que puede retirar en cualquier momento.</p>
         <h2>Cuánto tiempo los guardamos</h2>
         <p>Mientras dure la relación comercial y, después, el tiempo que exige la ley (por ejemplo, seis años para la documentación contable).</p>
         <h2>Quién más puede verlos</h2>
-        <p>Solo los proveedores que necesitamos para funcionar, con contrato de encargo de tratamiento: Supabase (base de datos), Stripe (pagos con tarjeta: los datos de la tarjeta los gestiona Stripe y nosotros no los vemos), GitHub (alojamiento de la web), Packlink y el transportista que elija (envío). Algunos de estos proveedores pueden tratar datos fuera de la Unión Europea, con las garantías que prevé el RGPD (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE–EE. UU.).</p>
+        <p>Solo los proveedores que necesitamos para funcionar, con contrato de encargo de tratamiento: Supabase (base de datos), Resend (correos), Stripe (pagos con tarjeta: los datos de la tarjeta los gestiona Stripe y nosotros no los vemos), GitHub (alojamiento de la web), Packlink y el transportista que elija (envío). Algunos de estos proveedores pueden tratar datos fuera de la Unión Europea, con las garantías que prevé el RGPD (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE–EE. UU.).</p>
         <h2>Sus derechos</h2>
         <p>Puede solicitar el acceso, la rectificación, la supresión, la oposición, la limitación y la portabilidad de sus datos escribiendo a <a href="mailto:${d.email}">${d.email}</a>. Si considera que no los tratamos correctamente, puede reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
         <h2>Cookies</h2>

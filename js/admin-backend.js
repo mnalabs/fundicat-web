@@ -126,6 +126,9 @@
           marginPct: Math.min(100, Math.max(0, round2(num(s.packlink?.marginPct)))),
           marginFixed: Math.min(50, Math.max(0, round2(num(s.packlink?.marginFixed)))),
           addVat: !!s.packlink?.addVat,
+          seen: [...new Set((Array.isArray(s.packlink?.seen) ? s.packlink.seen : []).map((n) => str(n, 60)).filter(Boolean))].slice(0, 60),
+          pickupEnabled: s.packlink?.pickupEnabled !== false,
+          pickupCarriers: str(s.packlink?.pickupCarriers == null ? 'InPost' : s.packlink.pickupCarriers, 120),
           disabled: [...new Set((Array.isArray(s.packlink?.disabled) ? s.packlink.disabled : []).map((n) => str(n, 60)).filter(Boolean))].slice(0, 60),
           box: { l: Math.min(300, Math.max(1, num(s.packlink?.box?.l, 30))), w: Math.min(300, Math.max(1, num(s.packlink?.box?.w, 20))), h: Math.min(300, Math.max(1, num(s.packlink?.box?.h, 15))) },
         },
@@ -346,6 +349,14 @@
         const res = await fn('order-mail', { method: 'POST', body: { number, kind } });
         if (res.status === 401) throw authError();
         return res.json().catch(() => ({}));
+      },
+      // ---- Màrqueting (funció «botiga»: contactes que han acceptat rebre correus) ----
+      async mkt(path, body) {
+        const res = await fn(path, body ? { method: 'POST', body } : {});
+        if (res.status === 401) throw authError();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'No s\'ha pogut completar l\'acció.');
+        return data;
       },
       async setQuoteStatus(ref, status) {
         const [q] = await rest(`quotes?ref=eq.${encodeURIComponent(ref)}`, { method: 'PATCH', body: { status }, prefer: 'return=representation' });

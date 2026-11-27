@@ -268,3 +268,8 @@ dl.meta dd { margin: 0; }
 .switch input:checked + i::after { transform: translateX(16px); }
 .switch input:focus-visible + i { outline: 2px solid #0071e3; outline-offset: 2px; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Llista fixa de transportistes */
+.carrier-list { display: grid; gap: 2px; max-width: 460px; }
+.carrier-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line, #e5e5ea); }
+.carrier-row > span { flex: 1; font-weight: 500; }

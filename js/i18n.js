@@ -665,6 +665,35 @@
   S.push(["Acer inoxidable","Acero inoxidable","Stainless steel","Acciaio inox"]);
   S.push(["Ferro colat","Hierro fundido","Cast iron","Ghisa"]);
   S.push(["Llautó","Latón","Brass","Ottone"]);
+  // Recollida en punt o taquilla (2026-11)
+  S.push(["Recollida en punt","Recogida en punto","Pick-up point","Ritiro in punto"]);
+  S.push(["Tria on vols recollir-lo","Elige dónde quieres recogerlo","Choose where to pick it up","Scegli dove ritirarlo"]);
+  S.push(["Els punts més propers al teu codi postal.","Los puntos más cercanos a tu código postal.","The closest points to your postcode.","I punti più vicini al tuo CAP."]);
+  S.push(["Carregant els punts de recollida…","Cargando los puntos de recogida…","Loading pick-up points…","Caricamento dei punti di ritiro…"]);
+  S.push(["No hem pogut carregar els punts de recollida. Tria una altra opció d'enviament.","No hemos podido cargar los puntos de recogida. Elige otra opción de envío.","We could not load the pick-up points. Please choose another shipping option.","Non siamo riusciti a caricare i punti di ritiro. Scegli un'altra opzione di spedizione."]);
+  S.push(["Tria el punt de recollida.","Elige el punto de recogida.","Choose the pick-up point.","Scegli il punto di ritiro."]);
+  // Foto ampliada (2026-11)
+  S.push(["Clica la foto per ampliar-la","Haz clic en la foto para ampliarla","Click the photo to enlarge it","Clicca sulla foto per ingrandirla"]);
+  S.push(["Tanca","Cerrar","Close","Chiudi"]);
+  S.push(["Anterior","Anterior","Previous","Precedente"]);
+  S.push(["Següent","Siguiente","Next","Successivo"]);
+  // Novetats i ofertes (2026-11)
+  S.push(["Vull rebre novetats i ofertes per correu. Em puc donar de baixa quan vulgui.","Quiero recibir novedades y ofertas por correo. Puedo darme de baja cuando quiera.","I want to receive news and offers by email. I can unsubscribe at any time.","Voglio ricevere novità e offerte per email. Posso annullare l'iscrizione quando voglio."]);
+  S.push(["Novetats i ofertes","Novedades y ofertas","News and offers","Novità e offerte"]);
+  S.push(["Subscriu-te i et direm què hi ha de nou. Pots donar-te de baixa quan vulguis.","Suscríbete y te contaremos las novedades. Puedes darte de baja cuando quieras.","Subscribe and we will tell you what is new. You can unsubscribe at any time.","Iscriviti e ti diremo le novità. Puoi annullare l'iscrizione quando vuoi."]);
+  S.push(["Subscriu-me","Suscribirme","Subscribe","Iscrivimi"]);
+  S.push(["Revisa el teu correu per confirmar la subscripció.","Revisa tu correo para confirmar la suscripción.","Check your email to confirm your subscription.","Controlla la tua email per confermare l'iscrizione."]);
+  S.push(["No s'ha pogut fer. Torna-ho a provar.","No se ha podido hacer. Inténtalo de nuevo.","It could not be done. Please try again.","Non è stato possibile. Riprova."]);
+  S.push(["Baixa de les novetats","Baja de las novedades","Unsubscribe from news","Annulla l'iscrizione alle novità"]);
+  S.push(["Confirma la subscripció","Confirma la suscripción","Confirm your subscription","Conferma l'iscrizione"]);
+  S.push(["Un moment…","Un momento…","One moment…","Un momento…"]);
+  S.push(["Enllaç no vàlid.","Enlace no válido.","Invalid link.","Link non valido."]);
+  S.push(["T'has donat de baixa. Ja no t'enviarem més correus de novetats i ofertes.","Te has dado de baja. Ya no te enviaremos más correos de novedades y ofertas.","You have unsubscribed. We will not send you any more news and offers emails.","Ti sei disiscritto. Non ti invieremo più email di novità e offerte."]);
+  S.push(["Subscripció confirmada. Gràcies!","Suscripción confirmada. ¡Gracias!","Subscription confirmed. Thank you!","Iscrizione confermata. Grazie!"]);
+  // Compra directa (2026-11)
+  S.push(["Comprar ara","Comprar ahora","Buy now","Acquista ora"]);
+  S.push(["Compra directa: només aquest producte. La teva cistella es queda com estava.","Compra directa: solo este producto. Tu cesta se queda como estaba.","Direct purchase: only this product. Your basket stays as it was.","Acquisto diretto: solo questo prodotto. Il tuo carrello resta com'era."]);
+  S.push(["Torna al producte","Volver al producto","Back to the product","Torna al prodotto"]);
   S.forEach((row) => { dict[row[0]] = row; });
 
   // Idioma per defecte (si l'usuari no n'ha triat cap): castellà a tot Espanya i per defecte.

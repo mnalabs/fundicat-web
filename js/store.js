@@ -90,7 +90,7 @@
   const carriers = {
     list: [], key: '', loading: false, parcel: null, reason: '',
     enabled: () => BACKEND.type === 'supabase' && !!CFG.shipping?.packlink?.enabled,
-    cartKey: () => JSON.stringify(cart.lines.map((l) => [l.id, l.qty])),
+    cartKey: () => JSON.stringify(cart.items().map((l) => [l.id, l.qty])),
     destKey(dest) { return `${dest?.country}|${String(dest?.zip || '').trim()}|${this.cartKey()}`; },
     matching(dest) { return this.enabled() && dest && this.key === this.destKey(dest) ? this.list : []; },
     async load(dest) {
@@ -101,24 +101,40 @@
       try {
         const res = await fetch(`${BACKEND.url}/functions/v1/botiga/shipping-quotes`, {
           method: 'POST', headers: { apikey: BACKEND.key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lines: cart.lines.map((l) => ({ id: l.id, qty: l.qty })), country: dest.country, zip: String(dest.zip).trim() }),
+          body: JSON.stringify({ lines: cart.items().map((l) => ({ id: l.id, qty: l.qty })), country: dest.country, zip: String(dest.zip).trim() }),
         });
         const data = await res.json().catch(() => ({}));
         if (key !== this.destKey(dest)) return false; // mentrestant l'adreça ha canviat
         this.parcel = res.ok && data.parcel ? data.parcel : null;
         this.reason = res.ok ? data.reason || '' : 'error';
-        this.list = res.ok && Array.isArray(data.options) ? data.options.map((o) => ({ id: `q:${o.id}`, kind: 'carrier', price: Number(o.price), carrier: o.carrier, name: o.name, hours: o.hours })) : [];
+        this.list = res.ok && Array.isArray(data.options) ? data.options.map((o) => ({ id: `q:${o.id}`, kind: 'carrier', price: Number(o.price), carrier: o.carrier, name: o.name, hours: o.hours, pickup: !!o.pickup })) : [];
         this.key = key;
         return true;
       } catch {
         this.list = []; this.key = key; return false;
       } finally { this.loading = false; }
     },
+    // Punts o taquilles de recollida per a un preu de tipus «pickup» (el servidor els demana a Packlink).
+    async points(quoteId) {
+      try {
+        const res = await fetch(`${BACKEND.url}/functions/v1/botiga/pickup-points`, {
+          method: 'POST', headers: { apikey: BACKEND.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quote: String(quoteId).replace(/^q:/, '') }),
+        });
+        const data = await res.json().catch(() => ({}));
+        return res.ok && Array.isArray(data.points) ? data.points : null;
+      } catch { return null; }
+    },
   };
 
   const cart = {
     lines: safe.get('fc.cart', []),
     save() { safe.set('fc.cart', this.lines); emit(); },
+    // «Comprar ara»: es paga només aquest producte i la cistella es queda com estava.
+    direct: safe.get('fc.direct', null),
+    buyNow(id, qty = 1) { this.direct = [{ id, qty: Math.max(1, Math.min(99, qty)) }]; safe.set('fc.direct', this.direct); },
+    endDirect() { if (this.direct) { this.direct = null; safe.set('fc.direct', null); } },
+    items() { return this.direct || this.lines; }, // el que es paga ara
     add(id, qty = 1) {
       const line = this.lines.find((l) => l.id === id);
       if (line) line.qty += qty; else this.lines.push({ id, qty });
@@ -133,8 +149,8 @@
     remove(id) { this.lines = this.lines.filter((l) => l.id !== id); this.save(); },
     clear() { this.lines = []; this.save(); },
     count() { return this.lines.reduce((n, l) => n + l.qty, 0); },
-    detail() {
-      return this.lines
+    detail(list = this.items()) {
+      return list
         .map((l) => {
           const product = catalog.byId(l.id);
           if (!product) return null;
@@ -153,7 +169,8 @@
       // (la recollida al taller es manté).
       const extra = carriers.matching(dest);
       if (extra.length) q.options = [...extra, ...q.options.filter((o) => o.id === 'pickup')];
-      const option = q.options.find((o) => o.id === methodId) || q.options[0];
+      // Per defecte, la primera opció que no obliga a triar un punt de recollida.
+      const option = q.options.find((o) => o.id === methodId) || q.options.find((o) => !o.pickup) || q.options[0];
       const shipping = lines.length && option ? option.price : 0;
       const total = subtotal + shipping;
       const vat = total - total / (1 + CFG.vat);
@@ -173,11 +190,26 @@
     // El servidor recalcula els preus: el navegador només envia ids i quantitats.
     // Amb targeta, es crea el pagament a Stripe (funció "botiga") i es torna l'enllaç
     // a la pàgina de pagament; la cistella es buida quan Stripe confirma el cobrament.
-    async pay({ method, customer, shipping }) {
+    async pay({ method, customer, shipping, point, marketing }) {
       // 'q:<id>' = transportista triat amb preu real: el servidor llegeix el preu guardat.
       const byCarrier = String(shipping || '').startsWith('q:');
-      const order = await api('/api/orders', { method, customer, shipping: byCarrier ? 'carrier' : shipping, quote: byCarrier ? shipping.slice(2) : undefined, lines: cart.lines });
-      safe.set('fc.lastOrder', { ...order, totals: { total: order.total } });
+      const order = await api('/api/orders', { method, customer, shipping: byCarrier ? 'carrier' : shipping, quote: byCarrier ? shipping.slice(2) : undefined, lines: cart.items() });
+      safe.set('fc.lastOrder', { ...order, totals: { total: order.total }, direct: !!cart.direct });
+      // Consentiment per rebre novetats i ofertes (casella opcional): no ha de fer fallar la comanda.
+      if (marketing && BACKEND.type === 'supabase') {
+        fetch(`${BACKEND.url}/functions/v1/botiga/subscribe`, {
+          method: 'POST', headers: { apikey: BACKEND.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: customer.email, name: customer.name, country: customer.country, zip: customer.zip, lang: customer.lang, source: 'checkout' }),
+        }).catch(() => {});
+      }
+      // Recollida en punt o taquilla: el punt triat es desa a la comanda abans de pagar.
+      if (byCarrier && point && BACKEND.type === 'supabase') {
+        const r = await fetch(`${BACKEND.url}/functions/v1/botiga/order-point`, {
+          method: 'POST', headers: { apikey: BACKEND.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ number: order.number, email: customer.email, point }),
+        });
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'No s\'ha pogut desar el punt de recollida.'); }
+      }
       if (method === 'card' && BACKEND.type === 'supabase') {
         const res = await fetch(`${BACKEND.url}/functions/v1/botiga/checkout`, {
           method: 'POST',
@@ -190,7 +222,7 @@
         // queda registrada com a pendent de pagament.
         if (res.status !== 404 && res.status !== 503) throw new Error(data.error || 'No s\'ha pogut iniciar el pagament.');
       }
-      cart.clear();
+      if (cart.direct) cart.endDirect(); else cart.clear();
       notify({ order: order.number });
       return { order };
     },

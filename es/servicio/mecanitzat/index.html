@@ -82,6 +82,11 @@
 
   <footer class="site-footer">
     <div class="wrap">
+      <form class="news" id="news" novalidate>
+        <div class="news-text"><b data-i18n>Novetats i ofertes</b><span data-i18n>Subscriu-te i et direm què hi ha de nou. Pots donar-te de baixa quan vulguis.</span></div>
+        <div class="news-form"><input id="news-email" type="email" name="email" placeholder="nom@exemple.com" autocomplete="email" required aria-label="Correu electrònic" data-i18n-aria><button class="btn btn-sm" type="submit" data-i18n>Subscriu-me</button></div>
+        <p class="small" id="news-msg" role="status" hidden></p>
+      </form>
       <p class="footer-note" data-i18n>Preus amb IVA inclòs, llevat que s'indiqui el contrari. L'enviament es calcula al pagament, segons el transportista que triïs. Les empreses poden veure els preus sense IVA amb l'opció de sota.</p>
       <div class="footer-grid">
         <div>

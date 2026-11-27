@@ -12,6 +12,14 @@
   const vatLabel = () => t(pricing.showNet ? 'sense IVA' : 'IVA inclòs');
   const fullName = (p) => `${p.name} ${p.variant}`;
   const CONTACT = { email: 'fundicatsl@gmail.com', phone: '623 008 521', phoneIntl: '+34623008521' };
+  const BACKEND_IS_SUPABASE = (window.FUNDICAT_BACKEND || {}).type === 'supabase';
+  const MKT_API = () => `${window.FUNDICAT_BACKEND.url}/functions/v1/botiga`;
+  // Subscripció a novetats i ofertes (peu de la web) i enllaços dels correus: confirmar i donar-se de baixa.
+  async function mktCall(path, body) {
+    const res = await fetch(`${MKT_API()}/${path}`, { method: 'POST', headers: { apikey: window.FUNDICAT_BACKEND.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'error');
+    return true;
+  }
 
   // ---------- Imatge de producte ----------
   // Si el producte té `image`, es fa servir la foto real. Si no, un bodegó
@@ -41,6 +49,71 @@
     const vb = wide ? '-60 0 320 200' : '0 0 200 200';
     return `<svg class="art ${cls}" viewBox="${vb}" role="img" aria-label="${esc(fullName(p))}"><rect x="-60" width="320" height="200" fill="var(--art-bg)"/><ellipse cx="100" cy="174" rx="58" ry="5" fill="#000" opacity=".08"/>${SHAPES[p.art](esc(p.variant))}</svg>`;
   };
+
+  // Foto del producte a pantalla gran (com a Amazon): fletxes o miniatures per canviar de foto,
+  // Esc o clic fora per tancar, i clic a la foto per ampliar-la i moure-la amb el ratolí.
+  function openLightbox(p, start) {
+    const imgs = (p.images || []).filter(Boolean);
+    if (!imgs.length || document.querySelector('.lightbox')) return;
+    let i = Math.max(0, Math.min(start, imgs.length - 1));
+    const back = document.activeElement;
+    const many = imgs.length > 1;
+    const box = document.createElement('div');
+    box.className = 'lightbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', fullName(p));
+    box.innerHTML = `
+      <button type="button" class="lb-btn lb-close" aria-label="${t('Tanca')}">×</button>
+      ${many ? `<button type="button" class="lb-btn lb-nav lb-prev" aria-label="${t('Anterior')}">‹</button><button type="button" class="lb-btn lb-nav lb-next" aria-label="${t('Següent')}">›</button>` : ''}
+      <div class="lb-stage"><img class="lb-img" alt="${esc(fullName(p))}" draggable="false"></div>
+      ${many ? `<div class="lb-thumbs">${imgs.map((s, k) => `<button type="button" class="thumb" data-k="${k}" aria-label="${esc(fullName(p))} ${k + 1}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>` : ''}`;
+    document.body.appendChild(box);
+    document.body.classList.add('lb-open');
+    const img = box.querySelector('.lb-img');
+    let base = null;
+    const unzoom = () => { img.classList.remove('is-zoom'); img.style.transformOrigin = ''; base = null; };
+    const show = (k) => {
+      i = (k + imgs.length) % imgs.length;
+      unzoom(); img.src = imgs[i];
+      box.querySelectorAll('.lb-thumbs .thumb').forEach((b) => b.classList.toggle('is-on', +b.dataset.k === i));
+    };
+    const at = (e) => {
+      if (!base) return;
+      const x = Math.min(100, Math.max(0, ((e.clientX - base.left) / base.width) * 100));
+      const y = Math.min(100, Math.max(0, ((e.clientY - base.top) / base.height) * 100));
+      img.style.transformOrigin = `${x}% ${y}%`;
+    };
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      box.remove(); document.body.classList.remove('lb-open');
+      if (back && back.focus) back.focus();
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+      else if (many && e.key === 'ArrowLeft') show(i - 1);
+      else if (many && e.key === 'ArrowRight') show(i + 1);
+    };
+    document.addEventListener('keydown', onKey);
+    box.addEventListener('click', (e) => {
+      const k = e.target.closest('[data-k]');
+      if (e.target.closest('.lb-close')) close();
+      else if (e.target.closest('.lb-prev')) show(i - 1);
+      else if (e.target.closest('.lb-next')) show(i + 1);
+      else if (k) show(+k.dataset.k);
+      else if (e.target === img) {
+        if (img.classList.contains('is-zoom')) unzoom();
+        else { base = img.getBoundingClientRect(); at(e); img.classList.add('is-zoom'); }
+      } else if (!e.target.closest('.lb-thumbs')) close(); // clic fora de la foto
+    });
+    img.addEventListener('pointermove', (e) => { if (img.classList.contains('is-zoom')) at(e); });
+    let x0 = null; // lliscar amb el dit per canviar de foto
+    box.addEventListener('touchstart', (e) => { x0 = e.touches.length === 1 && !img.classList.contains('is-zoom') ? e.touches[0].clientX : null; }, { passive: true });
+    box.addEventListener('touchend', (e) => {
+      if (x0 == null || !many) return;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    show(i);
+    box.querySelector('.lb-close').focus();
+  }
 
   const tag = (p) => (p.badge ? `<span class="tag">${esc(p.badge)}</span>` : p.exemple ? `<span class="tag tag-muted">${t('Producte d\'exemple')}</span>` : '');
   const addLabel = (p) => esc(t('Afegeix {name} a la cistella', { name: fullName(p) }));
@@ -344,6 +417,7 @@
     <section class="wrap pdp">
       <div>
         <div class="pdp-media" data-main-image>${art(p)}</div>
+        ${(p.images || []).length ? `<p class="muted small zoom-hint">${t('Clica la foto per ampliar-la')}</p>` : ''}
         ${(p.images || []).length > 1 ? `<div class="thumbs">${p.images.map((src, i) => `<button type="button" class="thumb ${i ? '' : 'is-on'}" data-thumb="${esc(src)}" aria-label="${esc(fullName(p))} ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}
       </div>
       <div class="pdp-info">
@@ -367,8 +441,9 @@
             <input type="number" min="1" max="99" value="1" aria-label="${t('Quantitat')}" id="qty">
             <button type="button" data-step="1" aria-label="${t('Més')}">+</button>
           </div>
-          <button class="btn btn-lg" data-add-qty="${p.id}">${t('Afegeix a la cistella')}</button>
+          <button class="btn btn-lg btn-secondary" data-add-qty="${p.id}">${t('Afegeix a la cistella')}</button>
         </div>
+        <button type="button" class="btn btn-lg btn-block buy-now" data-buy-now="${p.id}">${t('Comprar ara')}</button>
         <div class="delivery">
           ${p.stock < 10 ? `<span class="low">${t('Només en queden {n}.', { n: p.stock })}</span>` : `<span class="ok">${t('En estoc.')}</span>`}
           <span><b>${t('Enviament:')}</b> ${p.oversize
@@ -490,6 +565,21 @@
     return a === b ? a : `${a} – ${b}`;
   }
 
+  // Recollida en punt o taquilla (InPost…): el client tria el punt entre els més propers.
+  const pick = { quote: '', points: [], loading: false, failed: false, chosen: null };
+  function pickerHTML(opt) {
+    if (!opt || !opt.pickup) return '';
+    const addr = (p) => [p.address, [p.zip, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const body = pick.loading
+      ? `<p class="muted small">${t('Carregant els punts de recollida…')}</p>`
+      : pick.failed || !pick.points.length
+        ? `<p class="ship-warn">${t('No hem pogut carregar els punts de recollida. Tria una altra opció d\'enviament.')}</p>`
+        : `<div class="pay-options">${pick.points.map((p) => `
+            <label class="pay ship-opt pick-pt"><input type="radio" name="point" value="${esc(p.id)}" ${pick.chosen?.id === p.id ? 'checked' : ''}>
+              <span>${esc(p.name)}<small>${esc(addr(p))}</small></span></label>`).join('')}</div>`;
+    return `<div class="pickup-picker" id="pickup-picker"><p><b>${t('Tria on vols recollir-lo')}</b> <span class="muted small">${t('Els punts més propers al teu codi postal.')}</span></p>${body}</div>`;
+  }
+
   function shipOptionsHTML(q, selected) {
     const warn = q.unavailable === 'zone'
       ? t('De moment no enviem a aquesta adreça. Pots recollir la comanda al taller o escriure\'ns a {email}.', { email: `<a href="mailto:${CONTACT.email}">${CONTACT.email}</a>` })
@@ -503,10 +593,11 @@
       <div class="pay-options">${q.options.map((o) => `
         <label class="pay ship-opt">
           <input type="radio" name="shipping" value="${esc(o.id)}" ${o.id === selected ? 'checked' : ''}>
-          <span>${o.kind === 'carrier' ? `${esc(o.carrier)}${o.name ? ` · ${esc(o.name)}` : ''}` : shipName(o.id)}<small>${o.id === 'pickup' ? t(SHIP_LABEL[o.id][1], { place: esc(config.shipping.pickup?.address || 'Manresa') }) : o.kind === 'carrier' ? t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, 'carrier', null, o.hours || 24) }) : t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, o.id) })}</small></span>
+          <span>${o.kind === 'carrier' ? `${esc(o.carrier)}${o.name ? ` · ${esc(o.name)}` : ''}` : shipName(o.id)}${o.pickup ? ` <em class="tag-pick">${t('Recollida en punt')}</em>` : ''}<small>${o.id === 'pickup' ? t(SHIP_LABEL[o.id][1], { place: esc(config.shipping.pickup?.address || 'Manresa') }) : o.kind === 'carrier' ? t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, 'carrier', null, o.hours || 24) }) : t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, o.id) })}</small></span>
           <b>${o.price ? m(o.price) : t('Gratuït')}</b>
         </label>`).join('')}
-      </div>`;
+      </div>
+      ${pickerHTML(q.options.find((o) => o.id === selected))}`;
   }
 
   function summary(tot, action, shipLabel = t('Enviament')) {
@@ -530,12 +621,14 @@
   }
 
   views.checkout = () => {
-    if (!cart.count()) { location.hash = '#/cistella'; return ''; }
+    if (!cart.items().length) { location.hash = '#/cistella'; return ''; }
     const tot = cart.totals();
+    const one = cart.direct ? cart.detail()[0] : null;
     return `
     <section class="wrap page-head"><h1>${t('Tramitació')}</h1></section>
     <form class="wrap checkout-grid" id="checkout" novalidate>
       <div>
+        ${one ? `<div class="acct-box direct-box"><p><b>${esc(fullName(one.product))}</b> × ${one.qty} · ${m(one.total)}</p><p class="muted small">${t('Compra directa: només aquest producte. La teva cistella es queda com estava.')} <a href="#/producte/${esc(one.product.slug)}">${t('Torna al producte')}</a></p></div>` : ''}
         ${Account.enabled ? (Account.loggedIn
           ? `<div class="acct-box"><p><b>${t('Hola, {name}', { name: esc((Account.name || Account.email).split(' ')[0]) })}</b> ${t('Hem omplert les teves dades. Revisa-les i paga.')} <a href="#/compte">${t('El meu compte')}</a></p><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="saveProfile" checked> ${t('Desa aquestes dades per a la propera compra')}</label></div>`
           : `<div class="acct-box"><p>${t('Ja tens compte?')} <a href="#/compte?next=checkout">${t('Entra')}</a> ${t('i no hauràs d\'escriure res. Si no, continua: no cal compte per comprar.')}</p></div>`) : ''}
@@ -546,7 +639,7 @@
             <label class="field"><span>${t('Correu electrònic')}</span><input name="email" type="email" required autocomplete="email"></label>
           </div>
           <div class="field-row">
-            <label class="field"><span>${t('Telèfon')}</span><input name="phone" type="tel" autocomplete="tel" required minlength="9" maxlength="20" pattern="[0-9 +()\-]{9,20}" title="${t('El transportista el necessita per lliurar el paquet.')}"></label>
+            <label class="field"><span>${t('Telèfon')}</span><input name="phone" type="tel" autocomplete="tel" required minlength="9" maxlength="20" pattern="[0-9 +\\(\\)\\-]{9,20}" title="${t('El transportista el necessita per lliurar el paquet.')}"></label>
             <label class="field"><span>${t('NIF o CIF')} <em>${t('(opcional)')}</em></span><input name="nif"></label>
           </div>
         </fieldset>
@@ -570,6 +663,7 @@
               <label class="pay"><input type="radio" name="method" value="${pm.id}" ${i === 0 ? 'checked' : ''}><span>${t(pm.name)}<small>${t(pm.note)}</small></span></label>`).join('')}
           </div>
         </fieldset>
+        ${BACKEND_IS_SUPABASE ? `<label class="check-opt"><input type="checkbox" name="marketing"> <span>${t('Vull rebre novetats i ofertes per correu. Em puc donar de baixa quan vulgui.')}</span></label>` : ''}
         <p class="form-error" id="form-error" hidden>${t('Revisa els camps marcats.')}</p>
       </div>
       ${checkoutSummary(tot)}
@@ -582,7 +676,7 @@
     if (!o) return views.notFound();
     // Tornada de Stripe després de pagar: ara sí, es buida la cistella.
     const paid = params.get('pagat') === '1' && params.get('n') === o.number;
-    if (paid && cart.count()) setTimeout(() => cart.clear());
+    if (paid) setTimeout(() => { if (o.direct) cart.endDirect(); else if (cart.count()) cart.clear(); });
     const bank = config.bank || {};
     const transfer = o.method === 'transfer';
     return `
@@ -928,6 +1022,20 @@
     chat: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 7h26v17H15l-7 6v-6H5z"/><path d="M11 13h14M11 18h9"/></svg>',
   };
 
+  // ---------- Novetats i ofertes: confirmar la subscripció o donar-se de baixa (enllaços dels correus) ----------
+  const mktPage = (title) => () => `<section class="wrap page-head"><h1>${t(title)}</h1></section><section class="wrap" style="padding-bottom:96px"><p class="lead" id="mkt-msg">${t('Un moment…')}</p></section>`;
+  views.baixa = mktPage('Baixa de les novetats');
+  views.confirma = mktPage('Confirma la subscripció');
+  async function bindMkt(kind, params) {
+    const msg = $('#mkt-msg'); const token = params.get('t');
+    if (!msg) return;
+    if (!BACKEND_IS_SUPABASE || !token) { msg.textContent = t('Enllaç no vàlid.'); return; }
+    try {
+      await mktCall(kind === 'baixa' ? 'unsubscribe' : 'confirm', { token });
+      msg.textContent = kind === 'baixa' ? t('T\'has donat de baixa. Ja no t\'enviarem més correus de novetats i ofertes.') : t('Subscripció confirmada. Gràcies!');
+    } catch { msg.textContent = t('Enllaç no vàlid.'); }
+  }
+
   // ---------- Factura (es desa en PDF amb «Imprimeix») ----------
   views.factura = () => (Account.enabled
     ? `<section class="wrap invoice-wrap" id="invoice"><p class="muted">${t('Carregant…')}</p></section>`
@@ -1148,6 +1256,7 @@
     const { name, arg, params, anchor } = parse();
     const view = views[name] || views.notFound;
     rowSeq = 0;
+    if (!['checkout', 'comanda', 'legal'].includes(name) && !(name === 'compte' && params.get('next') === 'checkout')) cart.endDirect();
     paintBar();
     main.innerHTML = view(params, arg);
     main.classList.remove('seo-pre'); // ja es pot ensenyar (vegeu styles.css)
@@ -1172,6 +1281,7 @@
   function bind(name, arg) {
     if (name === 'compte') bindAccount(parse().params);
     if (name === 'factura') bindInvoice(parse().params);
+    if (name === 'baixa' || name === 'confirma') bindMkt(name, parse().params);
     if (name === 'comanda') bindQuickAccount();
     if (name === 'seguiment') {
       const form = $('#track-form'); const out = $('#track-result');
@@ -1226,6 +1336,14 @@
         $('[data-main-image] .art').src = b.dataset.thumb;
         $$('[data-thumb]').forEach((x) => x.classList.toggle('is-on', x === b));
       }));
+      // Clic a la foto principal: es veu a pantalla gran.
+      $('[data-main-image]')?.addEventListener('click', (e) => {
+        if (!e.target.closest('img.art')) return;
+        const prod = catalog.bySlug(arg);
+        if (!prod?.images?.length) return;
+        const cur = $('[data-main-image] .art').getAttribute('src');
+        openLightbox(prod, Math.max(0, prod.images.indexOf(cur)));
+      });
       const p = catalog.bySlug(arg);
       const input = $('#qty');
       if (!p || !input) return;
@@ -1279,8 +1397,19 @@
         const dest = { country: form.elements.country.value, zip: form.elements.zip.value };
         const tot = cart.totals(dest, selected);
         selected = tot.option?.id;
+        ensurePoints(tot.option);
         if (repaintOptions) $('#ship-options').innerHTML = shipOptionsHTML(tot.quote, selected);
         $('[data-summary]', form).outerHTML = checkoutSummary(tot);
+      };
+      // Si l'opció triada és de recollida en punt, es demanen els punts més propers (un cop per preu).
+      const ensurePoints = (opt) => {
+        if (!opt?.pickup || pick.quote === opt.id) return;
+        pick.quote = opt.id; pick.points = []; pick.chosen = null; pick.loading = true; pick.failed = false;
+        carriers.points(opt.id).then((list) => {
+          if (pick.quote !== opt.id) return;
+          pick.loading = false; pick.failed = !list || !list.length; pick.points = list || [];
+          if (location.hash.startsWith('#/checkout') && $('#ship-options')) refresh(true);
+        });
       };
       // Transportistes amb preu real: es consulten quan l'adreça ja té sentit (espera 600 ms després d'escriure).
       let carrierTimer;
@@ -1298,7 +1427,10 @@
       };
       form.elements.zip.addEventListener('input', () => { refresh(true); loadCarriers(); });
       form.elements.country.addEventListener('change', () => { refresh(true); loadCarriers(); });
-      $('#ship-options').addEventListener('change', (e) => { if (e.target.name === 'shipping') { selected = e.target.value; refresh(false); } });
+      $('#ship-options').addEventListener('change', (e) => {
+        if (e.target.name === 'shipping') { selected = e.target.value; refresh(true); }
+        else if (e.target.name === 'point') pick.chosen = pick.points.find((p) => p.id === e.target.value) || null;
+      });
       refresh(true);
       // Amb sessió, les dades guardades omplen el formulari (el que ja hagi escrit el client no es toca).
       if (Account.loggedIn) {
@@ -1316,18 +1448,27 @@
         if (bad) return;
         const btn = $('[type=submit]', form); btn.disabled = true; btn.textContent = t('Processant…');
         const data = Object.fromEntries(new FormData(form));
+        delete data.point; // el punt de recollida no és del formulari: viatja a part
+        const wantsMarketing = !!data.marketing; delete data.marketing; // el consentiment viatja a part (no és dada de la comanda)
+        const chosenOpt = cart.totals({ country: data.country, zip: data.zip }, data.shipping).option;
+        if (chosenOpt?.pickup && !pick.chosen) {
+          $('#form-error').textContent = t('Tria el punt de recollida.'); $('#form-error').hidden = false;
+          btn.disabled = false; btn.textContent = t('Paga {total}', { total: m(cart.totals({ country: form.elements.country.value, zip: form.elements.zip.value }, selected).total) });
+          $('#pickup-picker')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          return;
+        }
         if (data.zip) shipDest.set({ country: data.country, zip: data.zip });
         data.lang = window.I18N.lang; // els correus surten en l'idioma del client
         const saveIt = data.saveProfile && Account.loggedIn;
         delete data.saveProfile;
         if (saveIt) Account.saveProfile(data).catch(() => {});
         try {
-          const { redirect } = await payments.pay({ method: data.method, customer: data, shipping: data.shipping });
+          const { redirect } = await payments.pay({ method: data.method, customer: data, shipping: data.shipping, point: chosenOpt?.pickup ? pick.chosen : undefined, marketing: wantsMarketing });
           if (redirect) { btn.textContent = t('Obrint el pagament segur…'); location.href = redirect; return; }
           location.hash = '#/comanda';
         } catch (err) {
           $('#form-error').textContent = err.message; $('#form-error').hidden = false;
-          btn.disabled = false; btn.textContent = t('Paga {total}', { total: m(cart.totals().total) });
+          btn.disabled = false; btn.textContent = t('Paga {total}', { total: m(cart.totals({ country: form.elements.country.value, zip: form.elements.zip.value }, selected).total) });
         }
       });
     }
@@ -1381,6 +1522,12 @@
       const ids = many.dataset.addMany.split(',');
       ids.forEach((id) => cart.add(id, 1));
       toast(`<span>${t('S\'han afegit {n} productes a la cistella.', { n: ids.length })}</span>${toCart()}`);
+      return;
+    }
+    const now = e.target.closest('[data-buy-now]');
+    if (now) {
+      cart.buyNow(now.dataset.buyNow, Math.max(1, +$('#qty')?.value || 1));
+      location.hash = '#/checkout';
       return;
     }
     const add = e.target.closest('[data-add], [data-add-qty]');
@@ -1493,6 +1640,22 @@
   paintLang();
   paintAccount();
   Account.subscribe(paintAccount);
+  // Formulari del peu: subscripció a novetats i ofertes (amb confirmació per correu).
+  const news = $('#news');
+  if (news) {
+    if (!BACKEND_IS_SUPABASE) news.hidden = true;
+    else {
+      news.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = $('#news-email').value.trim(); const msg = $('#news-msg'); const btn = $('button', news);
+        if (!/^\S+@\S+\.\S{2,}$/.test(email)) { $('#news-email').focus(); return; }
+        btn.disabled = true;
+        try { await mktCall('subscribe', { email, lang: window.I18N.lang, source: 'newsletter' }); msg.textContent = t('Revisa el teu correu per confirmar la subscripció.'); $('#news-email').value = ''; }
+        catch { msg.textContent = t('No s\'ha pogut fer. Torna-ho a provar.'); }
+        msg.hidden = false; btn.disabled = false;
+      });
+    }
+  }
   window.addEventListener('hashchange', render);
   // Entrar des d'un enllaç (o tornar a la pàgina) sempre comença a dalt de tot:
   // el navegador no recorda on érem i la primera pintada ignora els salts a seccions.
