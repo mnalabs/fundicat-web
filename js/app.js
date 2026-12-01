@@ -448,6 +448,7 @@
           ${p.stock < 10 ? `<span class="low">${t('Només en queden {n}.', { n: p.stock })}</span>` : `<span class="ok">${t('En estoc.')}</span>`}
           <span><b>${t('Enviament:')}</b> ${p.oversize
             ? t('per agència, {price} a la Península.', { price: m(p.shipFixed || 0) })
+            : flatLine(p) ? flatLine(p)
             : config.shipping.packlink?.enabled ? t('el tries al pagament, amb el preu real de cada transportista.')
             : (config.shipping.zones?.[0]?.freeFrom || 0) > 0 ? t('des de {price} a la Península, gratuït a partir de {free}.', { price: m(SHIP.fromPrice(config.shipping, p) ?? 0), free: pricing.rawMoney(config.shipping.zones[0].freeFrom) })
             : t('des de {price} a la Península.', { price: m(SHIP.fromPrice(config.shipping, p) ?? 0) })} ${t('Entrega estimada a la Península: {range}.', { range: etaRange('peninsula', 'home') })}</span>
@@ -523,7 +524,9 @@
     const best = live.length ? live.reduce((a, b) => (b.price < a.price ? b : a)) : null;
     const pk = live.length && carriers.parcel ? carriers.parcel : null;
     let out;
-    if (dest && carriers.enabled() && carriers.loading) out = t('Consultant els preus dels transportistes…');
+    if (dest && tot.quote.flat) {
+      out = tot.quote.options.filter((o) => o.flat).map((o) => `${shipName(o.id, true)}: <b>${o.price ? m(o.price) : t('Gratuït')}</b>`).join(' · ');
+    } else if (dest && carriers.enabled() && carriers.loading) out = t('Consultant els preus dels transportistes…');
     else if (best) {
       out = `${best.price ? t('Des de {price} amb {carrier}.', { price: `<b>${m(best.price)}</b>`, carrier: esc(best.carrier) }) : t('Enviament gratuït amb {carrier}.', { carrier: esc(best.carrier) })}`
         + (pk ? ` <span class="muted">${pk.packages > 1 ? t('{n} paquets, {kg} kg.', { n: pk.packages, kg: String(pk.kg).replace('.', ',') }) : t('1 paquet, {kg} kg.', { kg: String(pk.kg).replace('.', ',') })}</span>` : '');
@@ -546,13 +549,23 @@
     </div>`;
   }
 
+  // Fitxa del producte: «Enviament estàndard 4,95 € · Enviament ràpid 8,95 € (Península).»
+  function flatLine(p) {
+    const q = SHIP.quote(config.shipping, [{ product: p, qty: 1, total: p.price }]);
+    if (!q.flat) return '';
+    const parts = q.options.filter((o) => o.flat).map((o) => `${shipName(o.id, true)} ${o.price ? m(o.price) : t('Gratuït')}`).join(' · ');
+    const free = q.freeFrom && q.toFree > 0 ? ` ${t('Enviament estàndard gratuït a partir de {free}.', { free: pricing.rawMoney(q.freeFrom) })}` : '';
+    return `${parts} ${t('(Península)')}.${free}`;
+  }
+
   // ---------- Enviament ----------
   const SHIP_LABEL = {
     home: ['Enviament a domicili', 'Entrega en 24–72 h laborables.'],
     express: ['Express 24 h', 'Entrega prioritària en 24 h laborables.'],
     pickup: ['Recollida al taller', 'Et diem quan està a punt per recollir a {place}.'],
   };
-  const shipName = (id) => t(SHIP_LABEL[id]?.[0] || 'Enviament');
+  // Amb preu propi, les opcions es diuen «Enviament estàndard» i «Enviament ràpid».
+  const shipName = (id, flat) => t(flat ? (id === 'express' ? 'Enviament ràpid' : 'Enviament estàndard') : SHIP_LABEL[id]?.[0] || 'Enviament');
   const SHIP = window.FundicatShipping;
 
   // Dates estimades d'entrega (dies laborables; els paràmetres es canvien al panell).
@@ -587,13 +600,13 @@
         ? t('La comanda pesa més de 30 kg. Escriu-nos a {email} i et preparem l\'enviament.', { email: `<a href="mailto:${CONTACT.email}">${CONTACT.email}</a>` })
         : '';
     const hasCarriers = q.options.some((o) => o.kind === 'carrier');
-    const loading = !hasCarriers && carriers.loading;
+    const loading = !q.flat && !hasCarriers && carriers.loading;
     return `${warn && !hasCarriers ? `<p class="ship-warn">${warn}</p>` : ''}
       ${loading ? `<p class="muted small">${t('Consultant els preus dels transportistes…')}</p>` : ''}
       <div class="pay-options">${q.options.map((o) => `
         <label class="pay ship-opt">
           <input type="radio" name="shipping" value="${esc(o.id)}" ${o.id === selected ? 'checked' : ''}>
-          <span>${o.kind === 'carrier' ? `${esc(o.carrier)}${o.name ? ` · ${esc(o.name)}` : ''}` : shipName(o.id)}${o.pickup ? ` <em class="tag-pick">${t('Recollida en punt')}</em>` : ''}<small>${o.id === 'pickup' ? t(SHIP_LABEL[o.id][1], { place: esc(config.shipping.pickup?.address || 'Manresa') }) : o.kind === 'carrier' ? t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, 'carrier', null, o.hours || 24) }) : t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, o.id) })}</small></span>
+          <span>${o.kind === 'carrier' ? `${esc(o.carrier)}${o.name ? ` · ${esc(o.name)}` : ''}` : shipName(o.id, o.flat)}${o.pickup ? ` <em class="tag-pick">${t('Recollida en punt')}</em>` : ''}<small>${o.id === 'pickup' ? t(SHIP_LABEL[o.id][1], { place: esc(config.shipping.pickup?.address || 'Manresa') }) : o.kind === 'carrier' ? t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, 'carrier', null, o.hours || 24) }) : t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, o.id) })}</small></span>
           <b>${o.price ? m(o.price) : t('Gratuït')}</b>
         </label>`).join('')}
       </div>
@@ -669,7 +682,7 @@
       ${checkoutSummary(tot)}
     </form>`;
   };
-  const checkoutSummary = (tot) => summary(tot, `<button class="btn btn-lg btn-block" type="submit" ${tot.option ? '' : 'disabled'}>${t('Paga {total}', { total: m(tot.total) })}</button><p class="muted small legal-note">${t('En pagar acceptes les {link}.', { link: `<a href="#/legal/condicions">${t('condicions de venda')}</a>` })}</p>`, tot.option ? (tot.option.kind === 'carrier' ? esc(tot.option.carrier) : shipName(tot.option.id)) : t('Enviament'));
+  const checkoutSummary = (tot) => summary(tot, `<button class="btn btn-lg btn-block" type="submit" ${tot.option ? '' : 'disabled'}>${t('Paga {total}', { total: m(tot.total) })}</button><p class="muted small legal-note">${t('En pagar acceptes les {link}.', { link: `<a href="#/legal/condicions">${t('condicions de venda')}</a>` })}</p>`, tot.option ? (tot.option.kind === 'carrier' ? esc(tot.option.carrier) : shipName(tot.option.id, tot.option.flat)) : t('Enviament'));
 
   views.comanda = (params) => {
     const o = payments.lastOrder();
@@ -698,7 +711,7 @@
       ${o.delivery && o.delivery.method !== 'pickup' && !transfer ? `<p>${t('Entrega estimada: {range}.', { range: etaRange(o.delivery.zone || 'peninsula', o.delivery.method, null, o.delivery.transitHours) })}</p>` : ''}
       ${o.delivery && o.delivery.method !== 'pickup' && tracking.available ? `<p class="muted small">${t('Quan tinguis el paquet, pots seguir-lo a <a href="#/seguiment">Seguiment</a> amb el número de comanda i el correu.')}</p>` : ''}
       ${tracking.available ? `<p class="muted small">${t('Si te n\'penedeixes, pots cancel·lar-la des de <a href="#/seguiment">Seguiment</a> mentre no hagi sortit del taller.')}</p>` : ''}
-      <p class="muted small">${t('Total')} ${pricing.rawMoney(o.totals.total)} · ${t(payments.methods.find((x) => x.id === o.method)?.name || '')}${o.delivery ? ` · ${o.delivery.method === 'carrier' ? esc(o.delivery.name || '') : shipName(o.delivery.method)}` : ''}</p>
+      <p class="muted small">${t('Total')} ${pricing.rawMoney(o.totals.total)} · ${t(payments.methods.find((x) => x.id === o.method)?.name || '')}${o.delivery ? ` · ${o.delivery.method === 'carrier' ? esc(o.delivery.name || '') : shipName(o.delivery.method, o.delivery.flat)}` : ''}</p>
       ${Account.enabled && !Account.loggedIn ? `<form class="acct-box acct-quick" id="acct-quick" novalidate>
         <h2>${t('Crea el teu compte en 2 minuts')}</h2>
         <p class="muted small">${t('Hi desarem el nom, el correu i l\'adreça d\'aquesta comanda perquè la propera vegada no hagis d\'escriure res. Només cal triar una contrasenya.')}</p>

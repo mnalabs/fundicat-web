@@ -247,6 +247,9 @@ dl.meta dd { margin: 0; }
 }
 .ship-table td { padding: 6px 8px; }
 .ship-table .inline-input { min-width: 74px; text-align: right; }
+/* Estàndard i ràpid: les tres columnes han de cabre al mòbil. */
+.flat-table .inline-input { min-width: 64px; }
+.flat-table td:first-child { white-space: normal !important; }
 .prep-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .prep-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .low { color: var(--bad); }

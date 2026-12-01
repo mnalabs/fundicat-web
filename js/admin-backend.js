@@ -117,9 +117,12 @@
         zones: (s.zones || []).map((z) => ({
           id: z.id, name: z.name, enabled: !!z.enabled,
           rates: [0, 1, 2, 3, 4].map((i) => round2(num(z.rates?.[i]))), freeFrom: num(z.freeFrom), express: num(z.express),
+          // Preu propi de l'enviament estàndard i ràpid (0 = no s'ofereix a la zona).
+          flatStd: round2(num(z.flatStd)), flatExp: round2(num(z.flatExp)),
           // Dies laborables de trànsit [mínim, màxim] per a l'estimació d'entrega.
           days: (() => { const a = Math.min(30, Math.max(1, Math.round(num(z.days?.[0])) || 1)); const b = Math.min(30, Math.max(a, Math.round(num(z.days?.[1])) || a)); return [a, b]; })(),
         })),
+        flat: { standard: !!s.flat?.standard, express: !!s.flat?.express, maxKg: Math.min(200, Math.max(1, num(s.flat?.maxKg) || 30)) },
         // Preus reals de transportistes (Packlink): s'activa només des del panell.
         packlink: {
           enabled: !!s.packlink?.enabled,

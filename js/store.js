@@ -166,9 +166,13 @@
       const saved = lines.reduce((s, l) => s + l.saved, 0);
       const q = window.FundicatShipping.quote(CFG.shipping, lines, dest);
       // Si hi ha transportistes amb preu real per a aquesta adreça, substitueixen les tarifes fixes
-      // (la recollida al taller es manté).
+      // (la recollida al taller es manté). Amb l'enviament estàndard / ràpid a preu propi, aquestes
+      // dues opcions substitueixen la llista i només s'hi afegeix la recollida en punt o taquilla.
       const extra = carriers.matching(dest);
-      if (extra.length) q.options = [...extra, ...q.options.filter((o) => o.id === 'pickup')];
+      if (q.flat) {
+        const own = q.options.filter((o) => o.id !== 'pickup');
+        q.options = [...own, ...extra.filter((o) => o.pickup), ...q.options.filter((o) => o.id === 'pickup')];
+      } else if (extra.length) q.options = [...extra, ...q.options.filter((o) => o.id === 'pickup')];
       // Per defecte, la primera opció que no obliga a triar un punt de recollida.
       const option = q.options.find((o) => o.id === methodId) || q.options.find((o) => !o.pickup) || q.options[0];
       const shipping = lines.length && option ? option.price : 0;

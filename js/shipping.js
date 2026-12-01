@@ -39,6 +39,16 @@
     return { kg: round(kg), fixed: round(fixed), oversize };
   }
 
+  // Preu propi de l'enviament estàndard i ràpid (panell → Enviaments). Torna null si no s'aplica
+  // (apagat, sense preu a la zona, massa pes o voluminós). La mateixa regla és a place_order (SQL 18).
+  function flatFor(s, zone, kg, oversize) {
+    const f = s.flat || {};
+    if (!zone || oversize || kg > (Number(f.maxKg) || 30)) return null;
+    const standard = f.standard ? Number(zone.flatStd) || 0 : 0;
+    const express = f.express ? Number(zone.flatExp) || 0 : 0;
+    return standard > 0 || express > 0 ? { standard, express } : null;
+  }
+
   // Opcions disponibles per a una destinació. Sense destinació: estimació a la Península.
   function quote(cfg, lines, dest) {
     const s = { ...DEFAULTS, ...(cfg || {}) };
@@ -48,9 +58,14 @@
     const { kg, fixed, oversize } = parcel(lines);
     const options = [];
     let unavailable = null;
+    const flat = flatFor(s, zone, kg, oversize);
 
     if (!zone) unavailable = 'zone';
-    else {
+    else if (flat) {
+      const free = zone.freeFrom > 0 && subtotal >= zone.freeFrom;
+      if (flat.standard) options.push({ id: 'home', price: free ? 0 : flat.standard, free, flat: true });
+      if (flat.express) options.push({ id: 'express', price: flat.express, flat: true });
+    } else {
       const i = BRACKETS.findIndex((b) => kg <= b);
       if (kg > 0 && i < 0) unavailable = 'heavy';
       else {
@@ -61,17 +76,19 @@
       }
     }
     if (s.pickup?.enabled) options.push({ id: 'pickup', price: 0 });
+    // Sense enviament estàndard no hi ha res de gratuït per anunciar.
+    const freeFrom = flat && !flat.standard ? 0 : zone?.freeFrom || 0;
     return {
-      zoneId, zoneName: zone?.name || '', kg, oversize, unavailable, options,
-      freeFrom: zone?.freeFrom || 0,
-      toFree: zone?.freeFrom ? Math.max(0, round(zone.freeFrom - subtotal)) : null,
+      zoneId, zoneName: zone?.name || '', kg, oversize, unavailable, options, flat: !!flat,
+      freeFrom,
+      toFree: freeFrom ? Math.max(0, round(freeFrom - subtotal)) : null,
     };
   }
 
   // Preu més baix a domicili a la Península per a un producte (per a la fitxa).
   function fromPrice(cfg, product) {
     const q = quote(cfg, [{ product, qty: 1, total: 0 }]);
-    return q.options.find((o) => o.id === 'home')?.price ?? null;
+    return (q.options.find((o) => o.id === 'home') || q.options.find((o) => o.id === 'express'))?.price ?? null;
   }
 
   // ---------- Dies d'entrega (estimació) ----------

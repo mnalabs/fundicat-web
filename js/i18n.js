@@ -694,6 +694,11 @@
   S.push(["Comprar ara","Comprar ahora","Buy now","Acquista ora"]);
   S.push(["Compra directa: només aquest producte. La teva cistella es queda com estava.","Compra directa: solo este producto. Tu cesta se queda como estaba.","Direct purchase: only this product. Your basket stays as it was.","Acquisto diretto: solo questo prodotto. Il tuo carrello resta com'era."]);
   S.push(["Torna al producte","Volver al producto","Back to the product","Torna al prodotto"]);
+  // Enviament estàndard i ràpid (2026-12)
+  S.push(["Enviament estàndard","Envío estándar","Standard delivery","Spedizione standard"]);
+  S.push(["Enviament ràpid","Envío rápido","Express delivery","Spedizione rapida"]);
+  S.push(["(Península)","(Península)","(mainland Spain)","(Spagna continentale)"]);
+  S.push(["Enviament estàndard gratuït a partir de {free}.","Envío estándar gratis a partir de {free}.","Free standard delivery on orders over {free}.","Spedizione standard gratuita da {free}."]);
   S.forEach((row) => { dict[row[0]] = row; });
 
   // Idioma per defecte (si l'usuari no n'ha triat cap): castellà a tot Espanya i per defecte.

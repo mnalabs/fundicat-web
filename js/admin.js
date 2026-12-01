@@ -210,6 +210,8 @@
     s.packlink = { enabled: false, marginPct: 0, marginFixed: 0, addVat: false, pickupEnabled: true, pickupCarriers: 'InPost', ...(s.packlink || {}) };
     s.packlink.box = { l: 30, w: 20, h: 15, ...(s.packlink.box || {}) };
     if (!Array.isArray(s.packlink.disabled)) s.packlink.disabled = [];
+    s.flat = { standard: false, express: false, maxKg: 30, ...(s.flat || {}) };
+    (s.zones || []).forEach((z) => { if (z.flatStd == null) z.flatStd = 0; if (z.flatExp == null) z.flatExp = 0; });
     const SH = window.FundicatShipping;
     if (s.prepDays == null || s.prepDays === '') s.prepDays = SH.DEFAULT_PREP;
     (s.zones || []).forEach((z) => {
@@ -816,7 +818,9 @@
   const isOpen = (o) => o.status === 'pagada'; // només es prepara el que està pagat
   const isPickup = (o) => o.delivery?.method === 'pickup';
   const isCarrier = (o) => o.delivery?.method === 'carrier'; // transportista triat pel client (Packlink)
-  const shipOf = (o) => (isCarrier(o) ? (o.delivery.name || 'Transportista') : SHIP_NAMES[o.delivery?.method] || 'Domicili');
+  const isFlat = (o) => !!o.delivery?.flat; // estàndard o ràpid amb preu propi
+  const shipOf = (o) => (isCarrier(o) ? (o.delivery.name || 'Transportista')
+    : isFlat(o) ? (o.delivery.method === 'express' ? 'Ràpid' : 'Estàndard') : SHIP_NAMES[o.delivery?.method] || 'Domicili');
   const needsReview = (o) => !!o.delivery?.oversize;
   const toPrepare = () => orders.filter((o) => isOpen(o) && !isPickup(o));
   const toCollect = () => orders.filter((o) => isOpen(o) && isPickup(o));
@@ -948,9 +952,10 @@
                 ${o.delivery?.pickupPoint ? `<div class="notice"><p class="small"><b>Recollida en punt: el client ha triat aquest punt.</b></p><p class="small">${esc(o.delivery.pickupPoint.name)}<br>${esc(o.delivery.pickupPoint.address)}<br>${esc(o.delivery.pickupPoint.zip)} ${esc(o.delivery.pickupPoint.city)}<br><span class="muted">Codi del punt: ${esc(o.delivery.pickupPoint.id)}</span></p><p class="muted small">A Packlink PRO, crea l'enviament amb el mateix servei i tria aquest punt com a destinació.</p></div>` : ''}
                 ${isCarrier(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${esc(o.delivery.carrier || '')}${o.delivery.service ? ` · ${esc(o.delivery.service)}` : ''}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p>
                   <p class="muted small">Crea l'enviament a Packlink PRO amb aquest transportista${o.delivery.packages?.[0] ? ` (${o.delivery.packages.length > 1 ? `${o.delivery.packages.length} paquets: ` : 'paquet de '}${o.delivery.packages.map((p) => `${esc(p.length)} × ${esc(p.width)} × ${esc(p.height)} cm, ${esc(p.weight)} kg`).join(' + ')})` : ''} i després desa aquí el número de seguiment.</p>${/inpost/i.test(`${o.delivery.carrier || ''} ${o.delivery.service || o.delivery.name || o.delivery.label || ''}`) ? '<p class="muted small"><b>InPost:</b> el paquet el deixes tu en una taquilla o punt InPost (a Packlink PRO tries quin i, a la taquilla, escanejes el codi de l\'etiqueta).</p>' : ''}</div>` : ''}
+                ${isFlat(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${o.delivery.method === 'express' ? 'enviament ràpid' : 'enviament estàndard'}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p><p class="muted small">${o.delivery.method === 'express' ? 'Envia-la avui mateix amb un servei de 24 h.' : 'Envia-la amb el servei que prefereixis.'} Crea l'enviament a Packlink PRO i després desa aquí el número de seguiment.</p></div>` : ''}
                 ${isPickup(o)
                   ? '<p class="muted small">El client la recull al taller: no cal etiqueta. Avisa\'l quan estigui a punt i marca-la com a lliurada.</p>'
-                  : isCarrier(o) ? ''
+                  : isCarrier(o) || (isFlat(o) && !BE.sendcloud) ? ''
                   : o.label
                     ? `<button type="button" class="btn btn-ghost" data-print="${esc(o.number)}">Imprimeix l'etiqueta</button>`
                     : `${needsReview(o) ? '<p class="muted small">Producte voluminós: comprova la caixa abans de crear l\'etiqueta.</p>' : ''}<button type="button" class="btn" data-label="${esc(o.number)}">Crea l'etiqueta</button>`}
@@ -1437,6 +1442,36 @@
         })() : ''}
       </section>
       <section class="card card-flush" data-sec="cfg:enviaments">
+        <div class="toolbar"><h2 style="flex:1">Enviament estàndard i ràpid</h2><span class="muted small">El teu preu · IVA inclòs</span></div>
+        <div style="padding:12px 16px;display:grid;gap:12px">
+          <p class="muted small">El client tria entre dues opcions amb el preu que tu posis, com a Amazon. Tu decideixes després amb quin transportista ho envies.</p>
+          <div class="carrier-list">
+            <div class="carrier-row"><label class="switch"><input type="checkbox" data-f="config.shipping.flat.standard" aria-label="Oferir enviament estàndard"><i></i></label><span>Oferir <b>enviament estàndard</b></span></div>
+            <div class="carrier-row"><label class="switch"><input type="checkbox" data-f="config.shipping.flat.express" aria-label="Oferir enviament ràpid"><i></i></label><span>Oferir <b>enviament ràpid</b> (24 h)</span></div>
+          </div>
+          <div id="flat-status" class="note" aria-live="polite"></div>
+          <div style="overflow-x:auto">
+            <table class="list ship-table flat-table">
+              <thead><tr><th>Zona</th><th>Estàndard (€)</th><th>Ràpid (€)</th></tr></thead>
+              <tbody>${(draft.config.shipping.zones || []).map((z, i) => `
+                <tr style="cursor:default">
+                  <td style="font-weight:550;white-space:nowrap">${esc(z.name)}</td>
+                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.flatStd" data-type="number" type="number" min="0" step="0.05" aria-label="${esc(z.name)}, preu estàndard"></td>
+                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.flatExp" data-type="number" type="number" min="0" step="0.05" aria-label="${esc(z.name)}, preu ràpid"></td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <label class="field" style="max-width:340px"><span>Aquests preus valen fins a</span><div class="prefix" data-suffix="kg"><input data-f="config.shipping.flat.maxKg" data-type="number" type="number" min="1" max="200" step="1"></div><small>Les comandes que pesin més (o amb productes voluminosos) paguen el preu normal, perquè no hi perdis diners.</small></label>
+          <p class="muted small">Un preu a 0 vol dir que aquella opció no s'ofereix a la zona. L'enviament estàndard és gratuït a partir de l'import que hi hagi a «Gratuït des de» (taula de tarifes); el ràpid es paga sempre. La recollida al taller i en taquilla es mantenen si les tens activades.</p>
+        </div>
+      </section>
+      <section class="card" data-sec="cfg:enviaments">
+        <h2>Transportistes que veuen els clients</h2>
+        <p class="muted small">Apaga els que no vulguis oferir. S'aplica a la llista de transportistes amb preu real i a la recollida en taquilla. Els canvis s'apliquen en prémer «Desa».</p>
+        <div id="carrier-box" aria-live="polite"></div>
+      </section>
+      <section class="card card-flush" data-sec="cfg:enviaments">
         <div class="toolbar"><h2 style="flex:1">Tarifes d'enviament</h2><span class="muted small">IVA inclòs · per pes total de la comanda</span></div>
         <div style="overflow-x:auto">
           <table class="list ship-table">
@@ -1469,7 +1504,7 @@
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.addVat"> Els preus de Packlink no porten IVA: afegir-hi el 21%</label>
         <h3 style="margin-top:18px">Recollida en punt o taquilla</h3>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.pickupEnabled"> Oferir també la recollida en un punt o taquilla (el client tria el més proper)</label>
-        <label class="field" style="max-width:420px"><span>Transportistes que ho ofereixen</span><input data-f="config.shipping.packlink.pickupCarriers" maxlength="120" placeholder="InPost"><small>Noms separats per comes (p. ex. <code>InPost</code>). Només surten els que Packlink ofereix per a l'adreça del client. InPost surt a Packlink com a <code>Mondial Relay</code>: si el desactives a la llista de dalt, tampoc surt aquí.</small></label>
+        <label class="field" style="max-width:420px"><span>Transportistes amb recollida en punt</span><input data-f="config.shipping.packlink.pickupCarriers" maxlength="120" placeholder="InPost"><small>Noms separats per comes (p. ex. <code>InPost</code>). Només surten els que Packlink ofereix per a l'adreça del client. InPost surt a Packlink com a <code>Mondial Relay</code>: si l'apagues a «Transportistes que veuen els clients», tampoc surt.</small></label>
         <label class="field" style="max-width:340px"><span>Enviament gratuït a partir de</span><div class="prefix" data-suffix="€"><input id="free-from" type="number" min="0" step="1" value="${Number(draft.config.shipping.zones?.[0]?.freeFrom) || 0}"></div><small>Quan la comanda arriba a aquest import, el transportista més barat és gratuït per al client (les opcions més ràpides només paguen la diferència; el cost el pagues tu). 0 = no n'hi ha. S'aplica a totes les zones; per posar un import diferent a cada zona, canvia'l a la taula de tarifes.</small></label>
         <p class="muted small">Caixa estàndard, per als productes que no tenen mides pròpies. Si la cistella té molts productes, es reparteixen sols en diversos paquets (com a molt 30 kg i 100 cm d'alt cadascun):</p>
         <div class="row" style="grid-template-columns:repeat(3,1fr)">
@@ -1487,7 +1522,7 @@
           <label class="field"><span>Pes (kg)</span><input name="kg" class="inline-input" type="number" min="0.1" max="70" step="0.1" value="5.2"></label>
           <label class="field"><span>Mides (cm)</span><input name="dims" class="inline-input" value="${esc(`${draft.config.shipping.packlink.box.l}x${draft.config.shipping.packlink.box.w}x${draft.config.shipping.packlink.box.h}`)}" placeholder="26x17x12"></label>
           <button class="btn" type="submit">Consulta els preus</button>
-        </form><div id="pl-result" aria-live="polite" style="margin-top:12px"></div><div id="pl-disabled" style="margin-top:12px"></div>` : '<p class="muted small">Cal connectar Packlink abans (clau <code>PACKLINK_API_KEY</code> a Supabase).</p>'}
+        </form><div id="pl-result" aria-live="polite" style="margin-top:12px"></div>` : '<p class="muted small">Cal connectar Packlink abans (clau <code>PACKLINK_API_KEY</code> a Supabase).</p>'}
       </section>
       <section class="card card-flush" data-sec="cfg:enviaments">
         <div class="toolbar"><h2 style="flex:1">Dies d'entrega</h2><span class="muted small">Dies laborables (dilluns a divendres)</span></div>
@@ -1563,21 +1598,50 @@
     draft.config.shipping.packlink.disabled = list;
     markDirty(); paintDisabled();
   }
-  // Llista fixa dels transportistes que han sortit alguna vegada en consultar preus, amb un interruptor cadascun.
+  // Llista de transportistes amb un interruptor cadascun: els habituals de Packlink, més els que s'hagin
+  // vist en consultar preus. En obrir la pàgina es consulta Packlink una vegada per completar-la.
+  const KNOWN_CARRIERS = ['Correos', 'Correos Express', 'CTT Express', 'Dhl Parcel ES', 'KEAVO', 'Mondial Relay', 'SEUR', 'TNT', 'UPS', 'Zeleris'];
+  const carrierLabel = (n) => (String(n).toLowerCase() === 'mondial relay' ? 'InPost (Mondial Relay)' : n);
+  const carrierInfo = new Map(); // nom en minúscules -> { name, price, point } de l'última consulta
+  let carrierAsked = false;
+  function rememberCarriers(services) {
+    const found = new Map();
+    services.forEach((s) => {
+      if (!s.carrier) return;
+      const k = s.carrier.toLowerCase(); const old = found.get(k);
+      found.set(k, { name: s.carrier, price: Math.min(old?.price ?? Infinity, s.client), point: !!(old?.point || s.parcelshop) });
+    });
+    found.forEach((v, k) => carrierInfo.set(k, v));
+  }
+  async function loadCarrierList() {
+    if (carrierAsked || !BE.packlink) return;
+    carrierAsked = true;
+    try {
+      const b = draft.config.shipping.packlink.box;
+      const r = await BE.packlinkPrices({ country: 'Espanya', zip: '08001', kg: 5, l: b.l, w: b.w, h: b.h });
+      rememberCarriers(r.services);
+      paintDisabled();
+    } catch { carrierAsked = false; /* la llista habitual continua disponible */ }
+  }
   function paintDisabled() {
-    const box = $('#pl-disabled'); if (!box) return;
-    const pk = draft.config.shipping.packlink;
-    const names = [...new Set([...(pk.seen || []), ...(pk.disabled || [])])].sort((a, b) => a.localeCompare(b));
     // Els interruptors de la taula de preus segueixen aquesta llista.
     $$('#pl-result [data-carrier]').forEach((c) => { c.checked = carrierOn(c.dataset.carrier); });
-    if (!names.length) {
-      box.innerHTML = '<p class="muted small">Consulta els preus aquí a dalt una vegada: després et sortiran tots els transportistes en una llista perquè triïs amb quins treballes.</p>';
-      return;
-    }
-    box.innerHTML = `<h3 style="margin:6px 0 4px">Amb quins transportistes treballes</h3>
-      <p class="muted small">Els clients només veuen els que tenen l'interruptor activat. Els canvis s'apliquen en prémer «Desa».</p>
-      <div class="carrier-list">${names.map((n) => `<div class="carrier-row">${carrierSwitch(n)}<span>${esc(n)}</span><button type="button" class="link-btn" data-only="${esc(n)}">Només aquest</button></div>`).join('')}</div>
-      <p style="margin:10px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-all-on>Activa'ls tots</button></p>`;
+    const box = $('#carrier-box'); if (!box) return;
+    const pk = draft.config.shipping.packlink;
+    const all = new Map();
+    [...KNOWN_CARRIERS, ...(pk.seen || []), ...(pk.disabled || []), ...[...carrierInfo.values()].map((v) => v.name)]
+      .forEach((n) => { if (!all.has(n.toLowerCase())) all.set(n.toLowerCase(), n); });
+    const names = [...all.values()].sort((a, b) => carrierLabel(a).localeCompare(carrierLabel(b)));
+    const detail = (n) => {
+      const i = carrierInfo.get(n.toLowerCase());
+      return i ? `<small class="muted"> · des de ${eur(i.price)}${i.point ? ' · amb recollida en punt' : ''}</small>` : '';
+    };
+    const off = names.filter((n) => !carrierOn(n)).length;
+    box.innerHTML = `${pk.enabled ? '' : '<div class="note">La llista amb preu real està apagada (més avall, a «Transportistes amb preu real»): ara el client no veu cap transportista.</div>'}
+      <p class="small"><b>${names.length - off}</b> activats · ${off} apagats</p>
+      <div class="carrier-list">${names.map((n) => `<div class="carrier-row">${carrierSwitch(n)}<span>${esc(carrierLabel(n))}${detail(n)}</span><button type="button" class="link-btn" data-only="${esc(n)}">Només aquest</button></div>`).join('')}</div>
+      <p style="margin:10px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-all-on>Activa'ls tots</button></p>
+      ${carrierInfo.size ? '<p class="muted small">Els preus que es veuen són d\'exemple (5 kg a Barcelona).</p>' : ''}`;
     $$('[data-carrier]', box).forEach((c) => c.addEventListener('change', () => setCarrier(c.dataset.carrier, c.checked)));
     $$('[data-only]', box).forEach((b) => b.addEventListener('click', () => {
       pk.disabled = names.filter((n) => n.toLowerCase() !== b.dataset.only.toLowerCase());
@@ -1585,8 +1649,29 @@
     }));
     $('[data-all-on]', box).addEventListener('click', () => { pk.disabled = []; markDirty(); paintDisabled(); });
   }
+  // Diu en una frase què veurà el client amb els interruptors i preus d'ara.
+  function paintFlatStatus() {
+    const box = $('#flat-status'); if (!box) return;
+    const s = draft.config.shipping; const f = s.flat;
+    const live = s.zones.filter((z) => z.enabled);
+    const missing = live.filter((z) => !((f.standard && Number(z.flatStd) > 0) || (f.express && Number(z.flatExp) > 0)));
+    const names = [f.standard && 'estàndard', f.express && 'ràpid'].filter(Boolean);
+    const normal = s.packlink.enabled ? 'la llista de transportistes amb preu real' : 'les tarifes per pes';
+    box.innerHTML = !names.length ? `<b>Apagat.</b> El client veu ${normal}.`
+      : missing.length === live.length ? `<b>Falten els preus.</b> Escriu-los a la taula; mentrestant el client veu ${normal}.`
+      : `<b>Activat:</b> el client veu l'enviament ${names.join(' i ')} amb el teu preu.${missing.length ? ` Sense preu a ${missing.map((z) => esc(z.name)).join(', ')}: allà veu ${normal}.` : ''}`;
+    // Si l'estàndard i el ràpid surten amb la mateixa data, el ràpid no té sentit per al client.
+    const same = f.standard && f.express && live.filter((z) => Number(z.flatStd) > 0 && Number(z.flatExp) > 0 && Number(z.days?.[1]) <= 1);
+    if (same && same.length) box.innerHTML += `<br><b>Atenció:</b> a ${same.map((z) => esc(z.name)).join(', ')} l'estàndard i el ràpid mostren la mateixa data d'entrega. A «Dies d'entrega» (més avall) posa més dies a l'estàndard, per exemple de 2 a 3.`;
+  }
   BINDS.configuracio = () => {
     bindFields($('#main'), draft);
+    paintFlatStatus();
+    $$('[data-f^="config.shipping."]').forEach((el) => {
+      el.addEventListener('input', paintFlatStatus);
+      el.addEventListener('change', () => { paintFlatStatus(); paintDisabled(); });
+    });
+    loadCarrierList();
     bindSecTabs($('#main'));
     paintPush();
     $('#free-from')?.addEventListener('input', (e) => {
@@ -1610,6 +1695,7 @@
           pk.seen = [...new Set([...(pk.seen || []), ...r.services.map((s) => s.carrier).filter(Boolean)])];
           if (pk.seen.length !== before) markDirty();
         }
+        rememberCarriers(r.services);
         paintDisabled();
         const rows = r.services.map((s, i) => `<tr style="cursor:default"><td>${carrierSwitch(s.carrier)}</td><td>${esc(s.carrier)}${i === 0 ? ' <span class="badge badge-ok">Més barat</span>' : ''}</td><td>${esc(s.name)}</td><td>${s.hours ? (s.hours < 48 ? `${s.hours} h` : `${Math.round(s.hours / 24)} dies`) : esc(s.time) || '—'}</td><td>${eur(s.total)}${s.base ? `<br><span class="muted small">${eur(s.base)} + IVA ${eur(s.tax)}</span>` : ''}</td><td><b>${eur(s.client)}</b></td></tr>`).join('');
         out.onchange = (ev) => { const c = ev.target.closest('[data-carrier]'); if (c) setCarrier(c.dataset.carrier, c.checked); };
