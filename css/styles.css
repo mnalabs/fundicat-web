@@ -796,3 +796,22 @@ body.lb-open { overflow: hidden; }
 .buy-now { margin-top: 12px; }
 .direct-box { margin-bottom: 18px; }
 .direct-box p { margin: 0 0 4px; }
+
+/* Sorra de fosa PetroBond: nota a la fitxa, bloc a la portada i pàgina pròpia */
+.sand-note { border-top: 1px solid var(--line, #d2d2d7); padding-top: 20px; display: grid; gap: 10px; }
+.sand-note h2 { font-size: 1.15rem; }
+.sand-note p, .sand-note li { color: var(--muted); }
+.sand-note ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.sand-home { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; align-items: center; padding-block: 48px; }
+.sand-home > div { display: grid; gap: 12px; justify-items: start; }
+.sand-home p { color: var(--muted); }
+.sand-home ul { list-style: none; margin: 0; padding: 0; }
+.sand-home li a { display: flex; justify-content: space-between; gap: 16px; padding: 16px 2px; border-bottom: 1px solid var(--line, #d2d2d7); }
+.sand-home li a b { white-space: nowrap; }
+.sand-page { max-width: 880px; }
+.sand-formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sand-formats a { display: grid; gap: 8px; align-content: start; background: var(--alt); border-radius: var(--r); padding: 16px; }
+.sand-formats img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); background: #fff; }
+.sand-formats b { color: var(--ink); }
+.seo-img { max-width: 420px; width: 100%; height: auto; border-radius: var(--r); }
+@media (max-width: 734px) { .sand-home { grid-template-columns: 1fr; } }

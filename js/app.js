@@ -43,9 +43,23 @@
     damascus: () => `<g transform="rotate(-18 100 118)"><path d="M30 104h120l20 14-20 14H30z" fill="#9a9aa0"/><path d="M34 110c14-6 22 6 36 0s22 6 36 0 22 6 36 0M34 118c14-6 22 6 36 0s22 6 36 0 22 6 36 0M34 126c14-6 22 6 36 0s22 6 36 0 22 6 36 0" fill="none" stroke="#5f5f64" stroke-width="2"/><path d="M34 114c14-6 22 6 36 0s22 6 36 0 22 6 36 0M34 122c14-6 22 6 36 0s22 6 36 0 22 6 36 0" fill="none" stroke="#d1d1d6" stroke-width="2"/></g>`,
     tongs: () => `<path d="M46 150L132 70" stroke="#636366" stroke-width="8" stroke-linecap="round"/><path d="M46 122l86 30" stroke="#8e8e93" stroke-width="8" stroke-linecap="round"/><path d="M132 70c16-5 27 6 25 22M132 152c16 3 25-8 23-24" stroke="#636366" stroke-width="7" fill="none" stroke-linecap="round"/>`,
   };
+  // ---------- Sorra de fosa PetroBond (producte estrella) ----------
+  // Adreça neta de la seva pàgina, per idioma (la genera tools/build-seo.js).
+  const SAND_PATH = { ca: '/sorra-de-fosa/', es: '/es/arena-de-fundicion/', en: '/en/foundry-casting-sand/', it: '/it/sabbia-da-fonderia/' };
+  // Adreces per a Google quan la del catàleg no diu què és el producte (id del producte: adreça).
+  const SEO_SLUGS = { 'p-tapfj1to': 'arena-petrobond-10kg' };
+  const SAND_NOTE = {
+    title: 'Sorra de fosa vermella',
+    text: 'La PetroBond és una sorra vermella de fosa aglutinada amb oli, per fer motlles de sorra per a alumini, bronze, llautó, coure, plata i or.',
+    points: ['Sense aigua: ja porta oli.', 'Per a metalls no fèrrics (no per a acer ni ferro).', 'Es reutilitza: retira la part cremada, tamisa i torna a compactar.'],
+    link: 'Tot sobre la sorra de fosa PetroBond',
+  };
+  const isPetro = (p) => p.category === 'sorres' && /petrobond/i.test(`${p.name} ${p.id} ${p.slug}`);
+  const sandUrl = () => SAND_PATH[window.I18N.lang] || SAND_PATH.es;
+
   const art = (p, { wide = false, cls = '' } = {}) => {
     const img = p.images?.[0] || p.image;
-    if (img) return `<img class="art ${cls}" src="${esc(img)}" alt="${esc(fullName(p))}" loading="lazy">`;
+    if (img) return `<img class="art ${cls}" src="${esc(img)}" alt="${esc(isPetro(p) ? `${t(SAND_NOTE.title)}: ${fullName(p)}` : fullName(p))}" loading="lazy">`;
     const vb = wide ? '-60 0 320 200' : '0 0 200 200';
     return `<svg class="art ${cls}" viewBox="${vb}" role="img" aria-label="${esc(fullName(p))}"><rect x="-60" width="320" height="200" fill="var(--art-bg)"/><ellipse cx="100" cy="174" rx="58" ry="5" fill="#000" opacity=".08"/>${SHAPES[p.art](esc(p.variant))}</svg>`;
   };
@@ -330,6 +344,15 @@
       </div>
     </section>
 
+    ${catalog.list({}).some(isPetro) ? `<section class="wrap sand-home">
+      <div>
+        <h2>${t(SAND_NOTE.title)} PetroBond</h2>
+        <p>${t(SAND_NOTE.text)}</p>
+        <a class="link" href="${sandUrl()}">${t(SAND_NOTE.link)}</a>
+      </div>
+      <ul>${catalog.list({}).filter(isPetro).sort((a, b) => a.price - b.price).map((p) => `<li><a href="#/producte/${p.slug}"><span>${esc(/\d\s*kg/i.test(p.name) ? p.name : `${p.name} ${p.variant}`)}</span><b>${m(p.price)}</b></a></li>`).join('')}</ul>
+    </section>` : ''}
+
     ${cats.length >= 3 ? `<section class="section cats-section">
       <div class="wide">
         <div class="section-title"><h2>${t('Compra per categoria.')}</h2></div>
@@ -384,6 +407,7 @@
     <section class="wrap page-head">
       <h1>${current ? esc(current.name) : t('Botiga')}</h1>
       <p class="lead">${current ? esc(current.blurb) : t('Material de fosa provat al nostre taller.')}</p>
+      ${cat === 'sorres' ? `<p><a class="link" href="${sandUrl()}">${t(SAND_NOTE.link)}</a></p>` : ''}
     </section>
     <section class="wrap" style="padding-bottom:96px">
       <div class="toolbar">
@@ -408,7 +432,8 @@
   };
 
   views.producte = (_, slug) => {
-    const p = catalog.bySlug(slug);
+    const alias = Object.keys(SEO_SLUGS).find((id) => SEO_SLUGS[id] === slug);
+    const p = catalog.bySlug(slug) || (alias && catalog.byId(alias));
     if (!p) return views.notFound();
     const related = catalog.list().filter((x) => x.id !== p.id).slice(0, 4);
     const tiers = p.tiers || [];
@@ -457,6 +482,12 @@
         </div>
         <div class="specs"><h2>${t('Especificacions')}</h2><dl style="margin:0">${Object.entries(p.specs).map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${esc(t(v))}</dd></div>`).join('')}</dl></div>
         <div class="prose">${p.description.map((d) => `<p>${esc(d)}</p>`).join('')}</div>
+        ${isPetro(p) ? `<div class="sand-note">
+          <h2>${t(SAND_NOTE.title)}</h2>
+          <p>${t(SAND_NOTE.text)}</p>
+          <ul>${SAND_NOTE.points.map((x) => `<li>${t(x)}</li>`).join('')}</ul>
+          <a class="link" href="${sandUrl()}">${t(SAND_NOTE.link)}</a>
+        </div>` : ''}
       </div>
     </section>
     <div class="wrap">${bundle(p.id)}</div>
@@ -839,6 +870,7 @@
       ${GUIDE.map(([h, p], i) => `<article class="guide-step"><span class="n">${t('Pas {n}', { n: i + 1 })}</span><h3>${t(h)}</h3><p>${t(p)}</p></article>`).join('')}
     </section>
     <section class="section center">
+      <p><a class="link" href="${sandUrl()}">${t(SAND_NOTE.link)}</a></p>
       ${catalog.byId('kit-inici')
         ? `<a class="btn btn-lg" href="#/producte/${catalog.byId('kit-inici').slug}">${t('Veure el kit d\'iniciació')}</a>`
         : `<a class="btn btn-lg" href="#/botiga">${t('Veure el material de fosa')}</a>`}
@@ -1240,10 +1272,10 @@
   // ---------- Enrutador ----------
   // Les adreces netes de SEO (/producte/arena/, /es/producto/arena/...) mostren la mateixa vista que el «#».
   const PATH_KINDS = { producte: 'producte', producto: 'producte', product: 'producte', prodotto: 'producte', categoria: 'categoria', category: 'categoria', servei: 'servei', servicio: 'servei', service: 'servei', servizio: 'servei', guia: 'guia', guide: 'guia', guida: 'guia' };
-  const LANDINGS = ['sorra-per-a-joieria', 'arena-para-joyeria', 'jewellery-casting-sand', 'sabbia-per-gioielleria'];
+  const LANDINGS = ['sorra-per-a-joieria', 'arena-para-joyeria', 'jewellery-casting-sand', 'sabbia-per-gioielleria', ...Object.values(SAND_PATH).map((p) => p.split('/').filter(Boolean).pop())];
   function pathRoute() {
     const parts = location.pathname.replace(/^\/+|\/+$/g, '').split('/');
-    if (['es', 'en', 'it'].includes(parts[0])) parts.shift();
+    if (['ca', 'es', 'en', 'it'].includes(parts[0])) parts.shift();
     if (!parts[0]) return null;
     if (LANDINGS.includes(parts[0])) return { name: 'landing' };
     const kind = PATH_KINDS[parts[0]];
@@ -1578,7 +1610,13 @@
   document.addEventListener('click', (e) => { if (!e.target.closest('.lang')) { langMenu.hidden = true; langBtn.setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !langMenu.hidden) { closeMenus(); langBtn.focus(); } });
 
+  const paintSandLinks = () => $$('[data-sand]').forEach((a) => a.setAttribute('href', sandUrl()));
+  paintSandLinks();
   window.I18N.subscribe(() => {
+    // Les pàgines escrites per a Google no es repinten: s'obre la mateixa en l'idioma triat.
+    const twin = parse().name === 'landing' && document.querySelector(`link[rel="alternate"][hreflang="${window.I18N.lang}"]`);
+    if (twin) return location.assign(new URL(twin.href).pathname);
+    paintSandLinks();
     paintLang();
     const y = window.scrollY; render(); window.scrollTo(0, y);
   });

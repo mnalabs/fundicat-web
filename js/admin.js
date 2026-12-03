@@ -26,7 +26,7 @@
   let dirty = false;
   let orders = [];
   let quotes = [];
-  const ui = { productFilter: 'all', productQuery: '', orderFilter: 'preparar', tab: {}, sec: {} };
+  const ui = { productFilter: 'all', productQuery: '', productCat: '', productSort: 'pos', selected: new Set(), orderFilter: 'preparar', orderQuery: '', clientQuery: '', period: 30, tab: {}, sec: {} };
 
   // Qualsevol error de sessió caducada torna a la pantalla d'accés.
   function handle(err) {
@@ -77,7 +77,7 @@
       if (!changed) return;
       const r = route();
       const editing = document.activeElement?.matches?.('input, textarea, select') && $('#main')?.contains(document.activeElement);
-      if (['inici', 'comandes', 'seguiment', 'pressupostos'].includes(r.section) && !editing) render();
+      if (['inici', 'comandes', 'seguiment', 'pressupostos', 'clients', 'informes'].includes(r.section) && !editing) render();
       else paintCounts();
       if (fresh.length) toast(fresh.length === 1 ? `Nova comanda pagada: ${fresh[0].number}` : `${fresh.length} comandes pagades noves`);
     } catch (err) {
@@ -176,6 +176,8 @@
     productes: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
     anuncis: '<path d="M4 10v4h3l6 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
     portada: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/>',
+    clients: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c1.7.8 2.7 2.5 3 5"/>',
+    informes: '<path d="M4 20V4M4 20h16M8 16v-5M12 16V7M16 16v-8"/>',
     configuracio: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   };
   const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -245,7 +247,9 @@
           ${nav('comandes', 'Comandes', newOrders)}
           ${nav('seguiment', 'Enviaments')}
           ${nav('pressupostos', 'Pressupostos', newQuotes)}
+          ${nav('clients', 'Clients')}
           ${nav('marqueting', 'Màrqueting')}
+          ${nav('informes', 'Informes')}
           <p class="side-group">Botiga</p>
           ${nav('productes', 'Productes')}
           ${nav('portada', 'Portada')}
@@ -353,71 +357,368 @@
   const VIEWS = {};
   const BINDS = {};
 
-  VIEWS.inici = () => {
-    const valid = orders.filter((o) => o.status !== 'cancel·lada');
-    const sales = valid.reduce((s, o) => s + o.total, 0);
-    const active = draft.products.filter((p) => p.status === 'active');
-    const low = active.filter((p) => p.stock < 10).sort((a, b) => a.stock - b.stock);
+  // ---------- Xifres de vendes (només comandes cobrades) ----------
+  const SOLD = ['pagada', 'enviada', 'lliurada'];
+  const PERIODS = [[7, '7 dies'], [30, '30 dies'], [90, '90 dies'], [365, '12 mesos']];
+  const sum = (list, f) => list.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+  const units = (list) => sum(list, (o) => sum(o.lines || [], (l) => l.qty));
+  const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const soldBetween = (from, to) => orders.filter((o) => SOLD.includes(o.status) && new Date(o.date) >= from && new Date(o.date) < to);
+  // Període actual (inclou avui) i l'anterior de la mateixa durada, per comparar.
+  function periodData(days) {
+    const end = addDays(dayStart(Date.now()), 1);
+    const from = addDays(end, -days);
+    return { from, end, now: soldBetween(from, end), before: soldBetween(addDays(from, -days), from) };
+  }
+  function soldByProduct(list) {
+    const by = new Map();
+    list.forEach((o) => (o.lines || []).forEach((l) => {
+      const key = l.id || `${l.name} ${l.variant || ''}`;
+      const r = by.get(key) || { id: l.id, name: l.name, variant: l.variant || '', qty: 0, total: 0, orders: new Set() };
+      r.qty += Number(l.qty) || 0; r.total += Number(l.total) || 0; r.orders.add(o.number);
+      by.set(key, r);
+    }));
+    return [...by.values()].sort((a, b) => b.total - a.total);
+  }
+  const sold30 = () => new Map(soldByProduct(periodData(30).now).map((r) => [r.id, r.qty]));
+
+  const periodPicker = () => `<div class="seg" role="group" aria-label="Període">${PERIODS.map(([d, l]) => `<button type="button" data-period="${d}" class="${ui.period === d ? 'is-on' : ''}" aria-pressed="${ui.period === d}">${l}</button>`).join('')}</div>`;
+  const bindPeriod = () => $$('[data-period]').forEach((b) => b.addEventListener('click', () => { ui.period = +b.dataset.period; render(); }));
+
+  function delta(now, before) {
+    if (!before) return '<small>sense dades per comparar</small>';
+    const pct = Math.round(((now - before) / before) * 100);
+    return `<small><em class="${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}">${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct)}%</em> respecte l'anterior</small>`;
+  }
+
+  // Barres de vendes: per dia, per setmana (90 dies) o per mes (12 mesos).
+  function salesBuckets(p) {
+    const out = [];
+    const short = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
+    if (ui.period === 365) {
+      const first = new Date(p.end.getFullYear(), p.end.getMonth() - 11, 1);
+      for (let i = 0; i < 12; i++) {
+        const a = new Date(first.getFullYear(), first.getMonth() + i, 1);
+        const label = a.toLocaleDateString('ca-ES', { month: 'short' });
+        out.push({ a, b: new Date(a.getFullYear(), a.getMonth() + 1, 1), label, title: a.toLocaleDateString('ca-ES', { month: 'long', year: 'numeric' }) });
+      }
+    } else {
+      const step = ui.period === 90 ? 7 : 1;
+      for (let a = p.from; a < p.end; a = addDays(a, step)) {
+        const b = addDays(a, step) < p.end ? addDays(a, step) : p.end;
+        out.push({ a, b, label: short(a), title: step === 1 ? short(a) : `${short(a)} – ${short(addDays(b, -1))}` });
+      }
+    }
+    return out.map((x) => { const l = soldBetween(x.a, x.b); return { ...x, total: sum(l, (o) => o.total), n: l.length }; });
+  }
+  function niceMax(v) {
+    if (v <= 0) return 100;
+    const base = 10 ** Math.floor(Math.log10(v));
+    return [1, 2, 4, 5, 10].map((k) => k * base).find((k) => k >= v);
+  }
+  function salesChart(p) {
+    const data = salesBuckets(p);
+    const max = niceMax(Math.max(...data.map((d) => d.total)));
+    const every = Math.max(1, Math.ceil(data.length / (window.innerWidth < 600 ? 4 : 7)));
+    const axis = (v) => `${new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 0 }).format(v)} €`;
     return `
-      <div class="page">
-        <div class="page-head"><h1>Inici</h1></div>
+      <div class="chart">
+        <div class="chart-y"><span>${axis(max)}</span><span>${axis(max / 2)}</span><span>0 €</span></div>
+        <div class="chart-plot">
+          <div class="bars">${data.map((d) => `<button type="button" class="bar" data-tip="${esc(`${d.title}|${eur(d.total)}|${d.n} ${d.n === 1 ? 'comanda' : 'comandes'}`)}" aria-label="${esc(`${d.title}: ${eur(d.total)}, ${d.n} comandes`)}"><i style="height:${d.total ? Math.max(1.5, (d.total / max) * 100) : 0}%"></i></button>`).join('')}</div>
+          <div class="chart-x">${data.map((d, i) => `<span>${(data.length - 1 - i) % every === 0 ? esc(d.label) : ''}</span>`).join('')}</div>
+          <div class="tip" hidden></div>
+        </div>
+      </div>
+      <details class="chart-table"><summary>Veure les xifres en taula</summary>
+        <table class="list"><thead><tr><th>Període</th><th class="num">Comandes</th><th class="num">Vendes</th></tr></thead>
+        <tbody>${data.filter((d) => d.n).map((d) => `<tr><td>${esc(d.title)}</td><td class="num">${d.n}</td><td class="num">${eur(d.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sense vendes en aquest període.</td></tr>'}</tbody></table>
+      </details>`;
+  }
+  function bindChart() {
+    const plot = $('.chart-plot');
+    if (!plot) return;
+    const tip = $('.tip', plot);
+    const show = (b) => {
+      const [title, total, n] = b.dataset.tip.split('|');
+      tip.innerHTML = `<span>${esc(title)}</span><b>${esc(total)}</b><span>${esc(n)}</span>`;
+      tip.hidden = false;
+      const x = b.offsetLeft + b.offsetWidth / 2;
+      tip.style.left = `${Math.min(plot.clientWidth - tip.offsetWidth, Math.max(0, x - tip.offsetWidth / 2))}px`;
+    };
+    $$('.bar', plot).forEach((b) => ['pointerenter', 'focus', 'click'].forEach((e) => b.addEventListener(e, () => show(b))));
+    plot.addEventListener('pointerleave', () => { tip.hidden = true; });
+  }
+  const meters = (rows, value, format) => {
+    const max = Math.max(1, ...rows.map(value));
+    return `<div class="meters">${rows.map((r) => `<div><span class="m-label">${r.label}</span><b>${format(r)}</b><span class="m-track"><i style="width:${(value(r) / max) * 100}%"></i></span></div>`).join('')}</div>`;
+  };
+
+  VIEWS.inici = () => {
+    const p = periodData(ui.period);
+    const total = sum(p.now, (o) => o.total);
+    const totalBefore = sum(p.before, (o) => o.total);
+    const avg = p.now.length ? total / p.now.length : 0;
+    const avgBefore = p.before.length ? totalBefore / p.before.length : 0;
+    const active = draft.products.filter((x) => x.status === 'active');
+    const out = active.filter((x) => x.stock <= 0);
+    const low = active.filter((x) => x.stock > 0 && x.stock < 10);
+    const count = (s) => orders.filter((o) => o.status === s).length;
+    const stages = [['nova', 'Pendents de pagament', count('nova')], ['preparar', 'Per preparar', toPrepare().length], ['recollir', 'Per recollir al taller', toCollect().length], ['enviada', 'Enviades', count('enviada')], ['lliurada', 'Lliurades', count('lliurada')]];
+    const todo = [
+      [toPrepare().length, 'comandes per preparar', 'data-go-orders="preparar"', 'warn'],
+      [quotes.filter((q) => q.status === 'nou').length, 'pressupostos per respondre', 'data-go="#/pressupostos"', 'warn'],
+      [out.length, 'productes sense estoc', 'data-go-products="out"', 'bad'],
+      [low.length, 'productes amb estoc baix', 'data-go-products="low"', 'warn'],
+      [active.filter((x) => !shipReady(x)).length, 'productes sense pes o mides', 'data-go-products="ship"', ''],
+      [active.filter((x) => !(x.images || []).length).length, 'productes sense foto', 'data-go-products="photo"', ''],
+    ].filter(([n]) => n);
+    const top = soldByProduct(p.now).slice(0, 5).map((r) => ({ ...r, label: `${esc(r.name)} <span class="muted">${esc(r.variant)}</span>` }));
+    return `
+      <div class="page page-wide">
+        <div class="page-head"><h1>Inici</h1>${periodPicker()}</div>
+        <div class="pipeline">${stages.map(([k, l, n]) => `<button type="button" data-go-orders="${k}" class="${n && (k === 'preparar' || k === 'recollir') ? 'is-hot' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
         <div class="kpis">
-          <div class="kpi"><span>Vendes</span><b>${eur(sales)}</b><small>${valid.length} comandes</small></div>
-          <a class="kpi" href="#/comandes" style="color:inherit;text-decoration:none"><span>Per preparar</span><b>${orders.filter((o) => o.status === 'pagada').length}</b><small>${orders.filter((o) => o.status === 'nova').length} pendents de pagament</small></a>
-          <div class="kpi"><span>Pressupostos nous</span><b>${quotes.filter((q) => q.status === 'nou').length}</b><small>per respondre</small></div>
-          <div class="kpi"><span>Productes actius</span><b>${active.length}</b><small>${draft.products.length - active.length} esborranys</small></div>
+          <div class="kpi"><span>Vendes</span><b>${eur(total)}</b>${delta(total, totalBefore)}</div>
+          <div class="kpi"><span>Comandes cobrades</span><b>${p.now.length}</b>${delta(p.now.length, p.before.length)}</div>
+          <div class="kpi"><span>Unitats venudes</span><b>${units(p.now)}</b>${delta(units(p.now), units(p.before))}</div>
+          <div class="kpi"><span>Comanda mitjana</span><b>${eur(avg)}</b>${delta(avg, avgBefore)}</div>
         </div>
         <div class="grid-2">
-          <div class="card card-flush">
-            <div class="toolbar"><h2 style="flex:1">Últimes comandes</h2><a href="#/comandes">Veure-les totes</a></div>
-            ${orders.length ? ordersTable(orders.slice(0, 6), false) : '<div class="empty">Encara no hi ha comandes.</div>'}
+          <div class="col">
+            <section class="card"><div class="card-head"><h2>Vendes</h2><a href="#/informes">Veure els informes</a></div>${salesChart(p)}</section>
+            <section class="card card-flush">
+              <div class="toolbar"><h2 style="flex:1">Últimes comandes</h2><a href="#/comandes">Veure-les totes</a></div>
+              ${orders.length ? ordersTable(orders.slice(0, 6), false) : '<div class="empty">Encara no hi ha comandes.</div>'}
+            </section>
           </div>
           <div class="col">
-            <div class="card">
-              <div class="card-head"><h2>Estoc baix</h2><a href="#/productes">Productes</a></div>
-              ${low.length ? `<div class="checks">${low.slice(0, 6).map((p) => `<a href="#/productes/${esc(p.id)}" class="pname" style="color:inherit">${thumb(p)}<span>${esc(p.name)}<small>${esc(p.variant)} · <span class="low">${p.stock} u.</span></small></span></a>`).join('')}</div>` : '<p class="muted">Cap producte per sota de 10 unitats.</p>'}
-            </div>
-            <div class="card">
+            <section class="card">
+              <h2>Per fer</h2>
+              ${todo.length ? `<div class="todo">${todo.map(([n, l, attr, tone]) => `<button type="button" ${attr}><b class="${tone}">${n}</b><span>${l}</span><i aria-hidden="true">›</i></button>`).join('')}</div>` : '<p class="muted">Tot al dia.</p>'}
+            </section>
+            <section class="card">
+              <h2>Més venuts</h2>
+              ${top.length ? meters(top, (r) => r.total, (r) => `${eur(r.total)} <span class="muted small">· ${r.qty} u.</span>`) : '<p class="muted">Sense vendes en aquest període.</p>'}
+            </section>
+            <section class="card">
               <h2>Accions ràpides</h2>
               <a class="btn btn-ghost" href="#/productes/nou">Afegeix un producte</a>
               <a class="btn btn-ghost" href="#/anuncis/nou">Crea un anunci</a>
-            </div>
+              <a class="btn btn-ghost" href="#/marqueting">Envia un correu als clients</a>
+            </section>
           </div>
         </div>
       </div>`;
   };
 
+  // ----- Clients (es calculen a partir de les comandes cobrades) -----
+  function customers() {
+    const by = new Map();
+    orders.filter((o) => SOLD.includes(o.status)).forEach((o) => {
+      const c = o.customer || {};
+      const key = String(c.email || c.name || '').toLowerCase();
+      const r = by.get(key) || { email: c.email || '', name: c.name, phone: c.phone || '', city: c.city || '', country: c.country || '', n: 0, total: 0, last: o.date };
+      r.n += 1; r.total += o.total || 0;
+      if (o.date > r.last) r.last = o.date;
+      by.set(key, r);
+    });
+    return [...by.values()].sort((a, b) => b.total - a.total);
+  }
+  VIEWS.clients = () => {
+    const all = customers();
+    const q = ui.clientQuery.toLowerCase();
+    const list = all.filter((c) => !q || `${c.name} ${c.email} ${c.city} ${c.phone}`.toLowerCase().includes(q));
+    const repeat = all.filter((c) => c.n > 1).length;
+    return `
+      <div class="page page-wide">
+        <div class="page-head"><h1>Clients</h1>${all.length ? '<button type="button" class="btn btn-ghost" id="clients-csv">Descarrega (Excel)</button>' : ''}</div>
+        <div class="kpis">
+          <div class="kpi"><span>Clients</span><b>${all.length}</b><small>amb alguna compra cobrada</small></div>
+          <div class="kpi"><span>Repeteixen</span><b>${repeat}</b><small>${all.length ? Math.round((repeat / all.length) * 100) : 0}% del total</small></div>
+          <div class="kpi"><span>Despesa mitjana</span><b>${eur(all.length ? sum(all, (c) => c.total) / all.length : 0)}</b><small>per client</small></div>
+          <div class="kpi"><span>Millor client</span><b>${eur(all[0]?.total)}</b><small>${esc(all[0]?.name || '—')}</small></div>
+        </div>
+        <div class="card card-flush">
+          <div class="toolbar"><input type="search" id="cq" placeholder="Cerca per nom, correu, població o telèfon" value="${esc(ui.clientQuery)}"></div>
+          ${list.length ? `<table class="list"><thead><tr><th>Client</th><th class="hide-sm">Població</th><th class="num">Comandes</th><th class="num">Total comprat</th><th class="hide-sm">Última compra</th></tr></thead>
+          <tbody>${list.map((c) => `<tr data-client="${esc(c.email || c.name)}" tabindex="0" title="Veure les seves comandes"><td><b>${esc(c.name)}</b><br><span class="muted small">${esc(c.email)}</span></td><td class="hide-sm muted">${esc(c.city)}</td><td class="num">${c.n}</td><td class="num">${eur(c.total)}</td><td class="hide-sm muted">${fmtDate(c.last)}</td></tr>`).join('')}</tbody></table>`
+          : `<div class="empty">${all.length ? 'Cap client coincideix amb la cerca.' : 'Encara no hi ha cap compra cobrada.'}</div>`}
+        </div>
+      </div>`;
+  };
+  // Escriure en un cercador repinta la pantalla sense perdre el cursor.
+  function bindSearch(sel, key) {
+    const q = $(sel);
+    q?.addEventListener('input', () => { ui[key] = q.value; const pos = q.value.length; render(); const n = $(sel); n.focus(); n.setSelectionRange(pos, pos); });
+  }
+  BINDS.clients = () => {
+    bindSearch('#cq', 'clientQuery');
+    $$('[data-client]').forEach((tr) => {
+      const open = () => { ui.orderQuery = tr.dataset.client; location.hash = '#/comandes'; };
+      tr.addEventListener('click', open);
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+    });
+    $('#clients-csv')?.addEventListener('click', () => downloadCsv('clients', ['Nom', 'Correu', 'Telèfon', 'Població', 'País', 'Comandes', 'Total comprat', 'Última compra'],
+      customers().map((c) => [c.name, c.email, c.phone, c.city, c.country, c.n, csvNum(c.total), new Date(c.last).toLocaleDateString('ca-ES')])));
+  };
+
+  // ----- Informes -----
+  const PROVINCES = ('Àlaba,Albacete,Alacant,Almeria,Àvila,Badajoz,Illes Balears,Barcelona,Burgos,Càceres,Cadis,Castelló,Ciudad Real,Còrdova,La Corunya,Conca,Girona,Granada,Guadalajara,Guipúscoa,Huelva,Osca,Jaén,Lleó,Lleida,La Rioja,Lugo,Madrid,Màlaga,Múrcia,Navarra,Ourense,Astúries,Palència,Las Palmas,Pontevedra,Salamanca,Santa Cruz de Tenerife,Cantàbria,Segòvia,Sevilla,Sòria,Tarragona,Terol,Toledo,València,Valladolid,Biscaia,Zamora,Saragossa,Ceuta,Melilla').split(',');
+  const placeOf = (c = {}) => {
+    const spain = !c.country || /^(es|espa)/i.test(c.country);
+    return spain ? PROVINCES[Number(String(c.zip || '').slice(0, 2)) - 1] || 'Sense província' : c.country;
+  };
+  function groupSales(list, keyOf) {
+    const by = {};
+    list.forEach((o) => { const k = keyOf(o); const r = by[k] || (by[k] = { label: esc(k), n: 0, total: 0 }); r.n += 1; r.total += o.total || 0; });
+    return Object.values(by).sort((a, b) => b.total - a.total);
+  }
+  const money = (r) => `${eur(r.total)} <span class="muted small">· ${r.n} com.</span>`;
+  VIEWS.informes = () => {
+    const p = periodData(ui.period);
+    const prods = soldByProduct(p.now);
+    const places = groupSales(p.now, (o) => placeOf(o.customer)).slice(0, 8);
+    const pays = groupSales(p.now, (o) => ({ card: 'Targeta', transfer: 'Transferència', bizum: 'Bizum' }[o.method] || o.method || 'Altres'));
+    const ships = groupSales(p.now, (o) => (o.delivery?.method ? shipOf(o) : 'Altres'));
+    const none = '<p class="muted">Sense vendes en aquest període.</p>';
+    return `
+      <div class="page page-wide">
+        <div class="page-head"><h1>Informes</h1>${periodPicker()}<button type="button" class="btn btn-ghost" id="report-csv" ${prods.length ? '' : 'disabled'}>Descarrega (Excel)</button></div>
+        <div class="kpis">
+          <div class="kpi"><span>Vendes (IVA inclòs)</span><b>${eur(sum(p.now, (o) => o.total))}</b><small>${p.now.length} comandes</small></div>
+          <div class="kpi"><span>IVA</span><b>${eur(sum(p.now, (o) => o.vat))}</b><small>inclòs a les vendes</small></div>
+          <div class="kpi"><span>Enviament cobrat</span><b>${eur(sum(p.now, (o) => o.shipping))}</b><small>pagat pels clients</small></div>
+          <div class="kpi"><span>Cancel·lades</span><b>${orders.filter((o) => o.status === 'cancel·lada' && new Date(o.date) >= p.from).length}</b><small>en el període</small></div>
+        </div>
+        <section class="card card-flush">
+          <div class="toolbar"><h2>Vendes per producte</h2></div>
+          ${prods.length ? `<table class="list"><thead><tr><th>Producte</th><th class="num">Unitats</th><th class="num hide-xs">Comandes</th><th class="num">Vendes</th></tr></thead>
+          <tbody>${prods.map((r) => `<tr ${draft.products.some((x) => x.id === r.id) ? `data-href="#/productes/${esc(r.id)}"` : ''}><td>${esc(r.name)} <span class="muted">${esc(r.variant)}</span></td><td class="num">${r.qty}</td><td class="num hide-xs">${r.orders.size}</td><td class="num">${eur(r.total)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Sense vendes en aquest període.</div>'}
+        </section>
+        <div class="grid-3">
+          <section class="card"><h2>On compren</h2>${places.length ? meters(places, (r) => r.total, money) : none}</section>
+          <section class="card"><h2>Com s'envia</h2>${ships.length ? meters(ships, (r) => r.total, money) : none}</section>
+          <section class="card"><h2>Com paguen</h2>${pays.length ? meters(pays, (r) => r.total, money) : none}</section>
+        </div>
+        ${shippingCosts()}
+      </div>`;
+  };
+  BINDS.informes = () => {
+    bindPeriod();
+    bindRows();
+    $('#report-csv')?.addEventListener('click', () => downloadCsv(`vendes-${ui.period}-dies`, ['Producte', 'Variant', 'Unitats', 'Comandes', 'Vendes'],
+      soldByProduct(periodData(ui.period).now).map((r) => [r.name, r.variant, r.qty, r.orders.size, csvNum(r.total)])));
+  };
+
   // ----- Productes -----
+  const PRODUCT_FILTERS = [
+    ['all', 'Tots', () => true], ['active', 'Actius', (p) => p.status === 'active'], ['draft', 'Esborranys', (p) => p.status !== 'active'],
+    ['out', 'Sense estoc', (p) => p.status === 'active' && p.stock <= 0], ['low', 'Estoc baix', (p) => p.status === 'active' && p.stock > 0 && p.stock < 10],
+    ['ship', 'Sense pes o mides', (p) => p.status === 'active' && !shipReady(p)], ['photo', 'Sense foto', (p) => p.status === 'active' && !(p.images || []).length],
+  ];
+  function productList() {
+    const q = ui.productQuery.toLowerCase();
+    const test = (PRODUCT_FILTERS.find(([k]) => k === ui.productFilter) || PRODUCT_FILTERS[0])[2];
+    const sold = sold30();
+    const list = draft.products.filter((p) => test(p) && (!ui.productCat || p.category === ui.productCat) && (!q || `${p.name} ${p.variant} ${p.sku}`.toLowerCase().includes(q)));
+    const by = { name: (a, b) => a.name.localeCompare(b.name, 'ca'), stock: (a, b) => a.stock - b.stock, price: (a, b) => b.price - a.price, sold: (a, b) => (sold.get(b.id) || 0) - (sold.get(a.id) || 0) }[ui.productSort];
+    return { list: by ? [...list].sort(by) : list, sold };
+  }
   VIEWS.productes = (id) => {
     if (id) return productEditor(id);
-    const q = ui.productQuery.toLowerCase();
-    const list = draft.products.filter((p) => (ui.productFilter === 'all' || p.status === ui.productFilter) && (!q || `${p.name} ${p.variant} ${p.sku}`.toLowerCase().includes(q)));
-    const f = (key, label) => `<button data-filter="${key}" class="${ui.productFilter === key ? 'is-on' : ''}">${label}</button>`;
+    const { list, sold } = productList();
+    const active = draft.products.filter((p) => p.status === 'active');
+    const picked = list.filter((p) => ui.selected.has(p.id)).length;
+    const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`;
     return `
-      <div class="page">
-        <div class="page-head"><h1>Productes</h1><a class="btn" href="#/productes/nou">Afegeix un producte</a></div>
-        ${(() => { const miss = draft.products.filter((p) => p.status === 'active' && !shipReady(p)); return miss.length ? `<div class="note">${miss.length === 1 ? '1 producte actiu no té' : `${miss.length} productes actius no tenen`} el pes o les mides de la caixa. Sense aquestes dades, l'enviament es calcula amb la caixa estàndard i pot sortir car o curt: ${miss.slice(0, 6).map((p) => `<a href="#/productes/${esc(p.id)}">${esc(p.name)}</a>`).join(', ')}${miss.length > 6 ? '…' : ''}.</div>` : ''; })()}
+      <div class="page page-wide">
+        <div class="page-head"><h1>Productes</h1><button type="button" class="btn btn-ghost" id="products-csv">Descarrega (Excel)</button><a class="btn" href="#/productes/nou">Afegeix un producte</a></div>
+        <div class="kpis">
+          <div class="kpi"><span>Actius</span><b>${active.length}</b><small>${draft.products.length - active.length} esborranys</small></div>
+          <div class="kpi"><span>Sense estoc</span><b class="${active.some((p) => p.stock <= 0) ? 'low' : ''}">${active.filter((p) => p.stock <= 0).length}</b><small>${active.filter((p) => p.stock > 0 && p.stock < 10).length} amb estoc baix</small></div>
+          <div class="kpi"><span>Valor de l'estoc</span><b>${eur(sum(active, (p) => p.price * p.stock))}</b><small>a preu de venda</small></div>
+          <div class="kpi"><span>Venuts (30 dies)</span><b>${units(periodData(30).now)}</b><small>unitats</small></div>
+        </div>
         <div class="card card-flush">
+          <div class="toolbar"><div class="filters">${PRODUCT_FILTERS.map(([k, l, f]) => { const n = draft.products.filter(f).length; return n || k === 'all' || k === ui.productFilter ? `<button data-filter="${k}" class="${ui.productFilter === k ? 'is-on' : ''}">${l} (${n})</button>` : ''; }).join('')}</div></div>
           <div class="toolbar">
-            <div class="filters">${f('all', 'Tots')}${f('active', 'Actius')}${f('draft', 'Esborranys')}</div>
             <input type="search" id="pq" placeholder="Cerca per nom, variant o referència" value="${esc(ui.productQuery)}">
+            <select id="pcat" class="tool-select" aria-label="Categoria">${opt('', 'Totes les categories', ui.productCat)}${draft.categories.map((c) => opt(c.id, c.name, ui.productCat)).join('')}</select>
+            <select id="psort" class="tool-select" aria-label="Ordena">${[['pos', 'Ordre de la botiga'], ['sold', 'Més venuts'], ['stock', 'Menys estoc'], ['price', 'Més cars'], ['name', 'Nom']].map(([v, l]) => opt(v, l, ui.productSort)).join('')}</select>
           </div>
+          ${picked ? `<div class="bulkbar"><b>${picked} ${picked === 1 ? 'seleccionat' : 'seleccionats'}</b>
+            <button type="button" class="btn btn-ghost" data-do="active">Activa</button>
+            <button type="button" class="btn btn-ghost" data-do="draft">Amaga</button>
+            <span class="bulk-group"><input type="number" step="0.5" id="bulk-pct" class="inline-input" placeholder="+5 o -10" aria-label="Percentatge de canvi de preu"><button type="button" class="btn btn-ghost" data-do="price">Canvia el preu %</button></span>
+            <span class="bulk-group"><input type="number" step="1" min="0" id="bulk-stock" class="inline-input" placeholder="Unitats" aria-label="Estoc"><button type="button" class="btn btn-ghost" data-do="stock">Posa estoc</button></span>
+          </div>` : ''}
           ${list.length ? `
           <table class="list">
-            <thead><tr><th>Producte</th><th>Estat</th><th class="hide-sm">Categoria</th><th class="num">Estoc</th><th class="num">Preu</th></tr></thead>
+            <thead><tr><th class="check"><input type="checkbox" id="pick-all" aria-label="Selecciona'ls tots" ${picked === list.length ? 'checked' : ''}></th><th>Producte</th><th class="hide-sm">Estat</th><th class="num">Estoc</th><th class="num">Preu</th><th class="num hide-sm">Venuts 30 d</th><th class="hide-sm"></th></tr></thead>
             <tbody>${list.map((p) => `
               <tr data-href="#/productes/${esc(p.id)}">
-                <td><a class="pname" href="#/productes/${esc(p.id)}" style="color:inherit;text-decoration:none">${thumb(p)}<span>${esc(p.name)}<small>${esc(p.variant)}</small></span></a></td>
-                <td>${statusBadge(p)}${p.status === 'active' && !shipReady(p) ? ' <span class="badge">Sense pes o mides</span>' : ''}</td>
-                <td class="hide-sm">${esc(categoryName(p.category))}</td>
-                <td class="num ${p.stock < 10 ? 'low' : ''}">${p.stock}</td>
-                <td class="num">${eur(p.price)}</td>
+                <td class="check"><input type="checkbox" data-pick="${esc(p.id)}" aria-label="Selecciona ${esc(p.name)}" ${ui.selected.has(p.id) ? 'checked' : ''}></td>
+                <td><a class="pname" href="#/productes/${esc(p.id)}" style="color:inherit;text-decoration:none">${thumb(p)}<span>${esc(p.name)}<small>${esc(p.variant)} · ${esc(categoryName(p.category))}</small></span></a></td>
+                <td class="hide-sm">${statusBadge(p)}${p.status === 'active' && !shipReady(p) ? ' <span class="badge badge-warn">Sense pes o mides</span>' : ''}</td>
+                <td class="num"><input class="cell ${p.stock < 10 ? 'is-low' : ''}" type="number" min="0" step="1" value="${p.stock}" data-cell="stock" data-id="${esc(p.id)}" aria-label="Estoc de ${esc(p.name)}"></td>
+                <td class="num"><input class="cell" type="number" min="0" step="0.01" value="${p.price}" data-cell="price" data-id="${esc(p.id)}" aria-label="Preu de ${esc(p.name)}"></td>
+                <td class="num hide-sm">${sold.get(p.id) || 0}</td>
+                <td class="hide-sm num"><button type="button" class="btn btn-plain" data-dup="${esc(p.id)}">Duplica</button></td>
               </tr>`).join('')}
             </tbody>
           </table>` : '<div class="empty">Cap producte coincideix amb la cerca.</div>'}
         </div>
+        <p class="muted small">Pots canviar l'estoc i el preu directament a la taula. Després prem «Desa» a dalt.</p>
       </div>`;
   };
+  function bindProductList() {
+    bindSearch('#pq', 'productQuery');
+    $$('[data-filter]').forEach((b) => b.addEventListener('click', () => { ui.productFilter = b.dataset.filter; ui.selected.clear(); render(); }));
+    $('#pcat').addEventListener('change', (e) => { ui.productCat = e.target.value; ui.selected.clear(); render(); });
+    $('#psort').addEventListener('change', (e) => { ui.productSort = e.target.value; render(); });
+    $$('tr[data-href]').forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a, input, button, .check')) location.hash = tr.dataset.href; }));
+    $$('[data-cell]').forEach((el) => el.addEventListener('input', () => {
+      const p = draft.products.find((x) => x.id === el.dataset.id);
+      if (el.value === '') return;
+      const v = Math.max(0, Number(el.value) || 0);
+      p[el.dataset.cell] = el.dataset.cell === 'stock' ? Math.floor(v) : Math.round(v * 100) / 100;
+      markDirty();
+    }));
+    $$('[data-pick]').forEach((el) => el.addEventListener('change', () => { ui.selected[el.checked ? 'add' : 'delete'](el.dataset.pick); render(); }));
+    $('#pick-all')?.addEventListener('change', (e) => { ui.selected.clear(); if (e.target.checked) productList().list.forEach((p) => ui.selected.add(p.id)); render(); });
+    $$('[data-do]').forEach((b) => b.addEventListener('click', () => {
+      const chosen = productList().list.filter((p) => ui.selected.has(p.id));
+      const what = b.dataset.do;
+      if (what === 'price') {
+        const pct = Number($('#bulk-pct').value);
+        if (!pct || pct <= -90 || pct > 300) return toast('Escriu un percentatge, per exemple 5 o -10.', true);
+        if (!confirm(`${pct > 0 ? 'Apujar' : 'Abaixar'} un ${Math.abs(pct)}% el preu de ${chosen.length} productes?`)) return;
+        chosen.forEach((p) => { p.price = Math.round(p.price * (1 + pct / 100) * 100) / 100; });
+      } else if (what === 'stock') {
+        const raw = $('#bulk-stock').value;
+        if (raw === '' || Number(raw) < 0) return toast('Escriu quantes unitats.', true);
+        chosen.forEach((p) => { p.stock = Math.floor(Number(raw)); });
+      } else chosen.forEach((p) => { p.status = what; });
+      markDirty();
+      render();
+      toast('Fet. Prem «Desa» perquè es vegi a la botiga.');
+    }));
+    $$('[data-dup]').forEach((b) => b.addEventListener('click', () => {
+      const i = draft.products.findIndex((x) => x.id === b.dataset.dup);
+      const copy = clone(draft.products[i]);
+      Object.assign(copy, { id: uid('p'), slug: '', sku: '', name: `${copy.name} (còpia)`, status: 'draft' });
+      draft.products.splice(i + 1, 0, copy);
+      markDirty();
+      location.hash = `#/productes/${copy.id}`;
+    }));
+    $('#products-csv').addEventListener('click', () => {
+      const sold = sold30();
+      downloadCsv('productes', ['Referència', 'Producte', 'Variant', 'Categoria', 'Estat', 'Estoc', 'Preu', 'Venuts 30 dies'],
+        productList().list.map((p) => [p.sku, p.name, p.variant, categoryName(p.category), p.status === 'active' ? 'Actiu' : 'Esborrany', p.stock, csvNum(p.price), sold.get(p.id) || 0]));
+    });
+  }
 
   // Té el necessari per calcular l'enviament sol: pes, i mides si no és voluminós.
   const shipReady = (p) => Number(p.weight) > 0 && (p.oversize || (Number(p.dims?.l) > 0 && Number(p.dims?.w) > 0 && Number(p.dims?.h) > 0));
@@ -543,13 +844,7 @@
   const tierRow = (t = { min: 5, off: 0.05 }) => `<div class="tier-row"><label class="field"><span class="small">A partir de (unitats)</span><input class="inline-input" type="number" min="2" step="1" data-tier-min value="${t.min}"></label><label class="field"><span class="small">Descompte</span><div class="prefix" data-suffix="%"><input class="inline-input" type="number" min="1" max="90" step="0.5" data-tier-off value="${Math.round(t.off * 1000) / 10}"></div></label><button type="button" class="icon-x" data-del-row aria-label="Elimina" style="align-self:end">✕</button></div>`;
 
   BINDS.productes = (id) => {
-    if (!id) {
-      $$('[data-filter]').forEach((b) => b.addEventListener('click', () => { ui.productFilter = b.dataset.filter; render(); }));
-      const q = $('#pq');
-      q.addEventListener('input', () => { ui.productQuery = q.value; const pos = q.selectionStart; render(); const n = $('#pq'); n.focus(); n.setSelectionRange(pos, pos); });
-      $$('tr[data-href]').forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.href; }));
-      return;
-    }
+    if (!id) { bindProductList(); return; }
     if (id === 'nou') {
       const p = { id: uid('p'), name: 'Producte nou', variant: '', status: 'draft', price: 0, stock: 0, sku: '', category: draft.categories[0].id, art: 'bag', images: [], short: '', description: [], specs: {}, tiers: [], related: [], i18n: {} };
       draft.products.unshift(p);
@@ -915,7 +1210,7 @@
       const c = o.customer;
       return `
         <div class="page">
-          <div class="page-head"><h1><a class="back" href="#/comandes" aria-label="Torna a les comandes">←</a>${esc(o.number)} <span class="badge ${ORDER_STATUS[o.status]?.[1] || ''}">${ORDER_STATUS[o.status]?.[0] || ''}</span></h1><span class="muted">${fmtDate(o.date)}</span></div>
+          <div class="page-head"><h1><a class="back" href="#/comandes" aria-label="Torna a les comandes">←</a>${esc(o.number)} <span class="badge ${ORDER_STATUS[o.status]?.[1] || ''}">${ORDER_STATUS[o.status]?.[0] || ''}</span></h1><span class="muted">${fmtDate(o.date)}</span><button type="button" class="btn btn-ghost" data-slip="${esc(o.number)}">Imprimeix l'albarà</button></div>
           <div class="grid-2">
             <div class="col">
               <section class="card">
@@ -976,7 +1271,9 @@
         </div>`;
     }
     const prep = toPrepare();
-    const list = ui.orderFilter === 'preparar' ? prep
+    const oq = ui.orderQuery.trim().toLowerCase();
+    const found = (o) => `${o.number} ${o.customer?.name} ${o.customer?.email} ${o.customer?.phone} ${o.customer?.city} ${o.label?.tracking || ''} ${(o.lines || []).map((l) => l.name).join(' ')}`.toLowerCase().includes(oq);
+    const list = oq ? orders.filter(found) : ui.orderFilter === 'preparar' ? prep
       : ui.orderFilter === 'recollir' ? toCollect()
         : orders.filter((o) => ui.orderFilter === 'all' || o.status === ui.orderFilter);
     const missing = prep.filter((o) => !o.label && !needsReview(o) && !isCarrier(o));
@@ -984,7 +1281,7 @@
     return `
       <div class="page">
         <div class="page-head"><h1>Comandes</h1>${orders.length ? '<button type="button" class="btn btn-ghost" id="orders-csv">Descarrega-les (Excel)</button>' : ''}</div>
-        ${ui.orderFilter === 'preparar' && prep.length ? `
+        ${!oq && ui.orderFilter === 'preparar' && prep.length ? `
         <div class="card prep-bar">
           <div><h2>Per preparar avui: ${prep.length}</h2><p class="muted small">1. Crea les etiquetes · 2. Imprimeix-les i enganxa-les · 3. Quan surtin del taller, marca-les com a enviades.</p></div>
           <div class="prep-actions">
@@ -994,14 +1291,15 @@
           </div>
         </div>` : ''}
         <div class="card card-flush">
-          <div class="toolbar"><div class="filters">
+          <div class="toolbar"><input type="search" id="oq" placeholder="Cerca per número, client, correu, producte o seguiment" value="${esc(ui.orderQuery)}"></div>
+          <div class="toolbar" ${oq ? 'hidden' : ''}><div class="filters">
             <button data-ofilter="preparar" class="${ui.orderFilter === 'preparar' ? 'is-on' : ''}">Per preparar${prep.length ? ` (${prep.length})` : ''}</button>
             <button data-ofilter="nova" class="${ui.orderFilter === 'nova' ? 'is-on' : ''}">Pendents de pagament${orders.filter((o) => o.status === 'nova').length ? ` (${orders.filter((o) => o.status === 'nova').length})` : ''}</button>
             <button data-ofilter="recollir" class="${ui.orderFilter === 'recollir' ? 'is-on' : ''}">Recollida al taller${toCollect().length ? ` (${toCollect().length})` : ''}</button>
             <button data-ofilter="all" class="${ui.orderFilter === 'all' ? 'is-on' : ''}">Totes</button>
             ${Object.entries(ORDER_STATUS).map(([k, [l]]) => `<button data-ofilter="${k}" class="${ui.orderFilter === k ? 'is-on' : ''}">${l}</button>`).join('')}
           </div></div>
-          ${list.length ? ordersTable(list) : `<div class="empty">${ui.orderFilter === 'preparar' ? 'No hi ha res per preparar.' : 'No hi ha comandes amb aquest estat.'}</div>`}
+          ${list.length ? ordersTable(list) : `<div class="empty">${oq ? 'Cap comanda coincideix amb la cerca.' : ui.orderFilter === 'preparar' ? 'No hi ha res per preparar.' : 'No hi ha comandes amb aquest estat.'}</div>`}
         </div>
       </div>`;
   };
@@ -1038,31 +1336,50 @@
     } catch (err) { handle(err); render(); }
   }
   const bindRows = () => $$('tr[data-href]').forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a, select, label')) location.hash = tr.dataset.href; }));
-  // Còpia de les comandes en un fitxer que s'obre amb Excel (separat per punts i coma).
-  function downloadOrdersCsv() {
+  // Còpia en un fitxer que s'obre amb Excel (separat per punts i coma).
+  const csvNum = (n) => (Number(n) || 0).toFixed(2).replace('.', ',');
+  function downloadCsv(name, head, rows) {
     const cell = (v) => {
       let s = String(v ?? '');
       if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // que Excel no ho llegeixi com a fórmula
       return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    const num = (n) => (Number(n) || 0).toFixed(2).replace('.', ',');
-    const head = ['Comanda', 'Data', 'Estat', 'Pagament', 'Client', 'Correu', 'Telèfon', 'NIF', 'Adreça', 'CP', 'Població', 'País', 'Enviament', 'Productes', 'Subtotal', 'Enviament €', 'Total', 'IVA inclòs', 'Seguiment'];
-    const rows = orders.map((o) => [
+    const csv = `\ufeff${[head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n')}`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `${name}-fundicat-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  // Albarà per posar dins la caixa (sense preus).
+  function printSlip(o) {
+    const win = window.open('', '_blank');
+    if (!win) return toast('El navegador ha bloquejat la finestra. Permet les finestres emergents.', true);
+    const c = o.customer;
+    const co = draft.config.company || {};
+    win.document.write(`<!doctype html><meta charset="utf-8"><title>Albarà ${esc(o.number)}</title>
+      <style>body{font:14px/1.45 Arial,sans-serif;margin:18mm;color:#000}h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:8mm}th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #ccc}.r{text-align:right}.two{display:flex;justify-content:space-between;gap:10mm;margin-top:8mm}</style>
+      <h1>Albarà · ${esc(o.number)}</h1><div>${fmtDate(o.date)}</div>
+      <div class="two"><div><b>Remitent</b><br>${esc(co.name || 'Fundicat')}<br>${esc(co.address || '')}<br>${esc(co.phone || '')}</div>
+      <div><b>Destinatari</b><br>${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.zip)} ${esc(c.city)}<br>${esc(c.country)}${c.phone ? `<br>${esc(c.phone)}` : ''}</div></div>
+      <table><tr><th>Referència</th><th>Producte</th><th class="r">Unitats</th></tr>${(o.lines || []).map((l) => `<tr><td>${esc(l.sku || '')}</td><td>${esc(l.name)} ${esc(l.variant || '')}</td><td class="r">${l.qty}</td></tr>`).join('')}</table>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
+  }
+  function downloadOrdersCsv() {
+    downloadCsv('comandes', ['Comanda', 'Data', 'Estat', 'Pagament', 'Client', 'Correu', 'Telèfon', 'NIF', 'Adreça', 'CP', 'Població', 'País', 'Enviament', 'Productes', 'Subtotal', 'Enviament €', 'Total', 'IVA inclòs', 'Seguiment'], orders.map((o) => [
       o.number, new Date(o.date).toLocaleString('ca-ES'), ORDER_STATUS[o.status]?.[0] || o.status, { card: 'Targeta', transfer: 'Transferència' }[o.method] || o.method,
       o.customer?.name, o.customer?.email, o.customer?.phone, o.customer?.nif, o.customer?.address, o.customer?.zip, o.customer?.city, o.customer?.country,
       (o.delivery?.method ? shipOf(o) : ''), (o.lines || []).map((l) => `${l.qty} × ${l.name} ${l.variant || ''}`.trim()).join(' | '),
-      num(o.subtotal), num(o.shipping), num(o.total), num(o.vat), o.label?.tracking || '',
-    ]);
-    const csv = `﻿${[head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n')}`;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `comandes-fundicat-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      csvNum(o.subtotal), csvNum(o.shipping), csvNum(o.total), csvNum(o.vat), o.label?.tracking || '',
+    ]));
   }
 
   BINDS.comandes = () => {
     $('#orders-csv')?.addEventListener('click', downloadOrdersCsv);
+    bindSearch('#oq', 'orderQuery');
+    $$('[data-slip]').forEach((b) => b.addEventListener('click', () => printSlip(orders.find((o) => o.number === b.dataset.slip))));
     $$('form[data-track]').forEach((f) => f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const ship = e.submitter?.dataset.ship === '1';
@@ -1111,7 +1428,14 @@
     $$('[data-order-status]').forEach((s) => s.addEventListener('change', () => updateOrderStatus(s.dataset.orderStatus, s.value)));
     bindRows();
   };
-  BINDS.inici = bindRows;
+  BINDS.inici = () => {
+    bindRows();
+    bindPeriod();
+    bindChart();
+    $$('[data-go]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.go; }));
+    $$('[data-go-orders]').forEach((b) => b.addEventListener('click', () => { ui.orderFilter = b.dataset.goOrders; ui.orderQuery = ''; location.hash = '#/comandes'; }));
+    $$('[data-go-products]').forEach((b) => b.addEventListener('click', () => { ui.productFilter = b.dataset.goProducts; ui.productQuery = ''; ui.productCat = ''; location.hash = '#/productes'; }));
+  };
 
   // ----- Seguiment dels paquets -----
   // Dates previstes amb els dies d'entrega de Configuració (dies laborables, sense festius).

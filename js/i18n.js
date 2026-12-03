@@ -520,6 +520,7 @@
         singulars: ['Hard to find', 'Unusual materials for makers: deer antler, cuttlefish bone, stabilised wood, mother-of-pearl, gold leaf and more.'],
       },
       products: {
+        'p-tapfj1to': { name: 'PetroBond sand', variant: '10 kg', short: 'Oil-bonded red foundry sand for jewellery, bronze, aluminium, silver and copper casting.', description: ['Oil-bonded sand for jewellery casting and for pouring metals such as bronze, aluminium, silver and copper. High-quality PetroBond sand, ready to use for making casting moulds.'] },
         'petrobond-5': { name: 'PetroBond sand', badge: 'Best seller', short: 'Oil-bonded sand for casting jewellery, bronze, aluminium and silver.', description: ['PetroBond is a fine oil-bonded sand: it needs no water and holds its shape after every pour. It\'s the basis for precise sand moulds at home or in the workshop.', 'Ideal for jewellery, medals and small parts in aluminium, bronze, brass and silver. It can be reused many times by sieving and ramming it again.'] },
         'petrobond-10': { name: 'PetroBond sand', short: 'The workshop size: twice the sand for larger flasks.', description: ['The same sand as the 5 kg pack, for those who pour often or work with large flasks.'] },
         'kit-inici': { name: 'Sand casting starter kit', badge: 'New', variant: 'PetroBond 5 kg + flask + crucible', short: 'Sand, two-part aluminium flask, graphite crucible and parting powder.', description: ['Everything you need to make your first casting. Includes a step-by-step guide.'] },
@@ -551,6 +552,7 @@
         singulars: ['Introvabili', 'Materiali particolari per artigiani: palco di cervo, osso di seppia, legni stabilizzati, madreperla, foglia d\'oro e altro.'],
       },
       products: {
+        'p-tapfj1to': { name: 'Sabbia PetroBond', variant: '10 kg', short: 'Sabbia rossa da fonderia legata a olio per gioielli, bronzo, alluminio, argento e rame.', description: ['Sabbia legata a olio per la fusione di gioielli e per colare metalli come bronzo, alluminio, argento e rame. Sabbia PetroBond di alta qualità, pronta all\'uso per realizzare stampi da fonderia.'] },
         'petrobond-5': { name: 'Sabbia PetroBond', badge: 'Più venduto', short: 'Sabbia legata a olio per fusione di gioielli, bronzo, alluminio e argento.', description: ['La PetroBond è una sabbia fine legata a olio: non va inumidita e mantiene la forma dopo ogni colata. È la base per stampi in sabbia precisi a casa o in officina.', 'Ideale per gioielli, medaglie e piccoli pezzi in alluminio, bronzo, ottone e argento. Si riutilizza molte volte setacciandola e compattandola di nuovo.'] },
         'petrobond-10': { name: 'Sabbia PetroBond', short: 'Il formato da officina: il doppio della sabbia per staffe più grandi.', description: ['La stessa sabbia del formato da 5 kg, pensata per chi fa colate spesso o lavora con staffe grandi.'] },
         'kit-inici': { name: 'Kit per iniziare la fusione', badge: 'Novità', variant: 'PetroBond 5 kg + staffa + crogiolo', short: 'Sabbia, staffa in alluminio in due parti, crogiolo in grafite e polvere distaccante.', description: ['Tutto il necessario per realizzare il primo pezzo. Include una guida passo passo.'] },
@@ -699,6 +701,14 @@
   S.push(["Enviament ràpid","Envío rápido","Express delivery","Spedizione rapida"]);
   S.push(["(Península)","(Península)","(mainland Spain)","(Spagna continentale)"]);
   S.push(["Enviament estàndard gratuït a partir de {free}.","Envío estándar gratis a partir de {free}.","Free standard delivery on orders over {free}.","Spedizione standard gratuita da {free}."]);
+  // Sorra de fosa PetroBond (2026-12)
+  S.push(["Sorra de fosa vermella","Arena roja de fundición","Red foundry sand","Sabbia rossa da fonderia"]);
+  S.push(["La PetroBond és una sorra vermella de fosa aglutinada amb oli, per fer motlles de sorra per a alumini, bronze, llautó, coure, plata i or.","La PetroBond es una arena roja de fundición aglutinada con aceite, para hacer moldes de arena para aluminio, bronce, latón, cobre, plata y oro.","PetroBond is a red, oil-bonded foundry sand for making sand moulds for aluminium, bronze, brass, copper, silver and gold.","La PetroBond è una sabbia rossa da fonderia legata a olio, per stampi in sabbia per alluminio, bronzo, ottone, rame, argento e oro."]);
+  S.push(["Sense aigua: ja porta oli.","Sin agua: ya lleva aceite.","No water: it already contains oil.","Senza acqua: contiene già olio."]);
+  S.push(["Per a metalls no fèrrics (no per a acer ni ferro).","Para metales no férreos (no para acero ni hierro).","For non-ferrous metals (not for steel or iron).","Per metalli non ferrosi (non per acciaio né ghisa)."]);
+  S.push(["Es reutilitza: retira la part cremada, tamisa i torna a compactar.","Se reutiliza: retira la parte quemada, tamiza y vuelve a compactar.","Reusable: remove the burnt part, sieve and ram it again.","Si riutilizza: togli la parte bruciata, setaccia e ricompatta."]);
+  S.push(["Tot sobre la sorra de fosa PetroBond","Todo sobre la arena de fundición PetroBond","All about PetroBond foundry sand","Tutto sulla sabbia da fonderia PetroBond"]);
+  S.push(["Vermell","Rojo","Red","Rosso"]);
   S.forEach((row) => { dict[row[0]] = row; });
 
   // Idioma per defecte (si l'usuari no n'ha triat cap): castellà a tot Espanya i per defecte.
@@ -723,9 +733,12 @@
 
   let lang = '';
   try { lang = localStorage.getItem('fc.lang') || ''; } catch { /* mode privat */ }
-  // Les pàgines /es/, /en/ i /it/ (SEO) manen sobre la resta: l'adreça ja diu l'idioma.
-  const inPath = /^\/(es|en|it)(\/|$)/.exec(location.pathname);
+  // Les pàgines per a Google manen sobre la resta: l'adreça ja diu l'idioma (les catalanes no porten
+  // prefix). Als cercadors se'ls ensenya la portada en castellà, que és l'idioma per defecte.
+  const inPath = /^\/(ca|es|en|it)(\/|$)/.exec(location.pathname);
   if (inPath) lang = inPath[1];
+  else if (/^\/(producte|categoria|servei|guia|sorra-per-a-joieria|sorra-de-fosa)(\/|$)/.test(location.pathname)) lang = 'ca';
+  else if (/Googlebot|Google-InspectionTool|AdsBot|bingbot|DuckDuckBot|Applebot/i.test(navigator.userAgent || '')) lang = 'es';
   let chosen = ORDER.includes(lang); // l'usuari ja ha triat idioma (o l'adreça el fixa): no el toquem mai
   if (!chosen) {
     let geo = null;
