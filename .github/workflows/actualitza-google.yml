@@ -1,0 +1,42 @@
+# Torna a generar cada dia les pàgines per a Google i feed-google.xml amb els preus i l'estoc
+# d'ara. publica-fundicat-web.ps1 el copia a .github/workflows/ del repositori públic de la web.
+# Només fa servir la clau publishable (pública) que ja hi ha a js/config.js.
+name: Actualitza les pàgines de Google
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: actualitza-google
+
+jobs:
+  actualitza:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Genera les pàgines
+        run: SITE_ROOT=. SEO_SHELL=.github/seo/shell.html node .github/seo/build-seo.js .
+      - name: Desa i publica si hi ha canvis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A
+          # El sitemap canvia de data cada dia: si no hi ha res més, no cal publicar.
+          if git diff --cached --quiet -- . ':(exclude)sitemap.xml'; then
+            echo "Sense canvis."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m 'Actualitza preus i estoc per a Google'
+          git push
+          # Els canvis fets per una acció no reconstrueixen GitHub Pages sols.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
