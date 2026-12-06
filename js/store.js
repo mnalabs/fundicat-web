@@ -49,7 +49,8 @@
     categories: () => DATA.categories,
     category: (id) => DATA.categories.find((c) => c.id === id),
     list({ cat, q, sort } = {}) {
-      let items = DATA.products.slice();
+      // Les variants (mides) es trien dins la fitxa del producte principal, com a Amazon.
+      let items = DATA.products.filter((p) => !p.variantOf);
       if (cat) items = items.filter((p) => p.category === cat);
       if (q) {
         const needle = q.toLowerCase();
@@ -58,6 +59,11 @@
       if (sort === 'preu-asc') items.sort((a, b) => a.price - b.price);
       if (sort === 'preu-desc') items.sort((a, b) => b.price - a.price);
       return items;
+    },
+    // Producte principal + les seves mides, de petita a gran.
+    family(p) {
+      const main = p.variantOf || p.id;
+      return DATA.products.filter((x) => x.id === main || x.variantOf === main).sort((a, b) => (a.weight || 0) - (b.weight || 0) || a.price - b.price);
     },
     bySlug: (slug) => DATA.products.find((p) => p.slug === slug),
     byId: (id) => DATA.products.find((p) => p.id === id),

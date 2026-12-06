@@ -437,6 +437,15 @@
     if (!p) return views.notFound();
     const related = catalog.list().filter((x) => x.id !== p.id).slice(0, 4);
     const tiers = p.tiers || [];
+    const family = catalog.family(p);
+    const kgOf = (x) => { const k = /(\d+(?:[.,]\d+)?)\s*kg/i.exec(x.variant || ''); return k ? parseFloat(k[1].replace(',', '.')) : 0; };
+    const sizes = family.length > 1 ? `
+        <div class="sizes" role="group" aria-label="${t('Mida')}">
+          <p class="sizes-label"><b>${t('Mida')}:</b> ${esc(p.variant)}</p>
+          <div class="sizes-row">${family.map((x) => `<a class="size ${x.id === p.id ? 'is-on' : ''} ${x.stock > 0 ? '' : 'is-out'}" href="#/producte/${esc(x.slug)}" ${x.id === p.id ? 'aria-current="true"' : ''}>
+            <span class="size-name">${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
+          </a>`).join('')}</div>
+        </div>` : '';
     return `
     <nav class="wrap crumbs" aria-label="${t('Ruta')}"><a href="#/botiga">${t('Botiga')}</a> › <a href="#/botiga?cat=${p.category}">${esc(catalog.category(p.category).name)}</a></nav>
     <section class="wrap pdp">
@@ -447,18 +456,21 @@
       </div>
       <div class="pdp-info">
         ${tag(p)}
-        <h1>${esc(p.name)}<span class="variant">${esc(p.variant)}</span></h1>
+        <div class="pdp-title"><h1>${esc(p.name)}<span class="variant">${esc(p.variant)}</span></h1>
+          <button type="button" class="share" data-share="${esc(p.slug)}" aria-label="${t('Comparteix')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>${t('Comparteix')}</span></button></div>
         <p class="lead">${esc(p.short)}</p>
+        ${sizes}
         <div class="pdp-price">
           <span class="price" data-unit>${m(p.price)}</span>
+          ${kgOf(p) ? `<span class="small" data-perkg>${m(p.price / kgOf(p))}/kg</span>` : ''}
           <span class="small">${vatLabel()} · ${t('Ref.')} ${esc(p.sku)}</span>
         </div>
         ${tiers.length ? `
         <table class="tiers">
           <caption>${t('Preu per volum')}</caption>
           <tr><th>${t('Unitats')}</th><th>${t('Preu per unitat')}</th><th>${t('Estalvi')}</th></tr>
-          <tr><td>1–${tiers[0].min - 1}</td><td>${m(p.price)}</td><td>—</td></tr>
-          ${tiers.map((x, i) => `<tr><td>${x.min}${tiers[i + 1] ? `–${tiers[i + 1].min - 1}` : t(' o més')}</td><td>${m(p.price * (1 - x.off))}</td><td class="save">${Math.round(x.off * 100)}%</td></tr>`).join('')}
+          <tr><td>${tiers[0].min > 2 ? `1–${tiers[0].min - 1}` : 1}</td><td>${m(p.price)}</td><td>—</td></tr>
+          ${tiers.map((x, i) => `<tr><td>${x.min}${tiers[i + 1] ? (tiers[i + 1].min - 1 > x.min ? `–${tiers[i + 1].min - 1}` : '') : t(' o més')}</td><td>${m(p.price * (1 - x.off))}</td><td class="save">${Math.round(x.off * 100)}%</td></tr>`).join('')}
         </table>` : ''}
         <div class="buy">
           <div class="qty" data-qty>
@@ -468,6 +480,7 @@
           </div>
           <button class="btn btn-lg btn-secondary" data-add-qty="${p.id}">${t('Afegeix a la cistella')}</button>
         </div>
+        <p class="qty-total muted small" data-total></p>
         <button type="button" class="btn btn-lg btn-block buy-now" data-buy-now="${p.id}">${t('Comprar ara')}</button>
         <div class="delivery">
           ${p.stock < 10 ? `<span class="low">${t('Només en queden {n}.', { n: p.stock })}</span>` : `<span class="ok">${t('En estoc.')}</span>`}
@@ -1393,7 +1406,14 @@
       const input = $('#qty');
       if (!p || !input) return;
       history.view(p.id);
-      const refresh = () => { $('[data-unit]').textContent = m(pricing.unit(p, +input.value || 1)); };
+      const kg = (() => { const k = /(\d+(?:[.,]\d+)?)\s*kg/i.exec(p.variant || ''); return k ? parseFloat(k[1].replace(',', '.')) : 0; })();
+      const refresh = () => {
+        const q = Math.max(1, +input.value || 1); const unit = pricing.unit(p, q);
+        $('[data-unit]').textContent = m(unit);
+        const pk = $('[data-perkg]'); if (pk && kg) pk.textContent = `${m(unit / kg)}/kg`;
+        const tot = $('[data-total]');
+        if (tot) tot.textContent = q > 1 ? `${t('Total')}: ${m(unit * q)}${kg ? ` · ${Math.round(kg * q * 10) / 10} kg` : ''}` : '';
+      };
       input.addEventListener('input', refresh);
       $$('[data-qty] [data-step]').forEach((b) => b.addEventListener('click', () => {
         input.value = Math.max(1, Math.min(99, (+input.value || 1) + +b.dataset.step)); refresh();
@@ -1546,6 +1566,22 @@
     el.innerHTML = msg; el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 3000);
   }
+  // Compartir: el menú del mòbil si hi és; si no, es copia l'enllaç. Serveix també a l'app instal·lada, sense barra del navegador.
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-share]');
+    if (!b) return;
+    const p = catalog.bySlug(b.dataset.share);
+    if (!p) return;
+    const url = `${location.origin}/#/producte/${p.slug}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: fullName(p), text: p.short, url }); return; }
+      await navigator.clipboard.writeText(url);
+      toast(t('Enllaç copiat.'));
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      window.prompt(t('Copia l\'enllaç:'), url);
+    }
+  });
   const toCart = () => `<a href="#/cistella">${t('Veure la cistella')}</a>`;
 
   document.addEventListener('click', (e) => {

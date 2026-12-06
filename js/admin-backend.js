@@ -58,7 +58,7 @@
   const safeLink = (v) => { const s = str(v, 500).trim(); return /^(#\/|https?:\/\/|\/(?!\/))/.test(s) ? s : ''; };
   const slugify = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
   const LANGS = ['es', 'en', 'it'];
-  const cleanI18n = (obj, fields) => Object.fromEntries(LANGS.map((l) => [l, Object.fromEntries(fields.map((f) => {
+  const cleanI18n = (obj, fields, langs = LANGS) => Object.fromEntries(langs.map((l) => [l, Object.fromEntries(fields.map((f) => {
     const v = obj?.[l]?.[f];
     return [f, Array.isArray(v) ? v.map((x) => str(x)).filter(Boolean) : str(v)];
   }).filter(([, v]) => (Array.isArray(v) ? v.length : v)))]));
@@ -81,9 +81,10 @@
       specs: Object.fromEntries(Object.entries(p.specs || {}).map(([k, v]) => [str(k, 60), str(v, 200)]).filter(([k]) => k)),
       tiers: (Array.isArray(p.tiers) ? p.tiers : []).map((t) => ({ min: Math.max(2, Math.floor(num(t.min, 2))), off: Math.min(0.9, num(t.off)) })).filter((t) => t.off > 0).sort((a, b) => a.min - b.min),
       related: (Array.isArray(p.related) ? p.related : []).map((x) => str(x, 80)).slice(0, 6),
-      i18n: cleanI18n(p.i18n, ['name', 'variant', 'short', 'description']),
+      i18n: cleanI18n(p.i18n, ['name', 'variant', 'short', 'description'], ['ca', ...LANGS]),
     };
     if (p.badge) out.badge = str(p.badge, 40);
+    if (p.variantOf && p.variantOf !== out.id) out.variantOf = str(p.variantOf, 80);
     if (p.exemple) out.exemple = true;
     if (p.oversize) { out.oversize = true; out.shipFixed = round2(num(p.shipFixed)); }
     else {
@@ -223,8 +224,39 @@
     let methods = [];
     let methodsError = '';
 
+    // Traducció automàtica: l'administrador escriu en un idioma i la resta s'omple sola.
+    const TX_FIELDS = ['name', 'variant', 'short', 'description'];
+    const txParts = (v) => (Array.isArray(v) ? v : [v]).map((x) => String(x || '').trim()).filter(Boolean);
+    async function translateProduct(p, fields = TX_FIELDS) {
+      const todo = fields.filter((f) => txParts(p[f]).length);
+      if (!todo.length) return;
+      const res = await fn('translate', { method: 'POST', body: { texts: todo.flatMap((f) => txParts(p[f])) } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(res.status === 404 ? 'Falta actualitzar la funció "botiga" a Supabase.' : data.error || 'No s\'ha pogut traduir.');
+      p.i18n = JSON.parse(JSON.stringify(p.i18n || {}));
+      for (const lang of ['ca', 'es', 'en', 'it']) {
+        let i = 0;
+        p.i18n[lang] = p.i18n[lang] || {};
+        for (const f of todo) {
+          const part = data[lang].slice(i, (i += txParts(p[f]).length));
+          p.i18n[lang][f] = Array.isArray(p[f]) ? part : part[0];
+        }
+      }
+    }
+    // Només els camps nous o canviats des de l'últim desat: les traduccions fetes a mà es respecten.
+    async function translateChanged(draft, saved) {
+      for (const p of draft.products) {
+        const old = saved.products.find((x) => x.id === p.id);
+        const changed = TX_FIELDS.filter((f) => (old ? txParts(p[f]).join('\n') !== txParts(old[f]).join('\n') : p.name !== 'Producte nou'));
+        if (changed.length) await translateProduct(p, changed);
+      }
+    }
+    let txError = '';
+
     return {
       mode: 'supabase',
+      translateProduct,
+      get txError() { return txError; },
       needsEmail: true,
       get sendcloudMethods() { return methods; },
       get sendcloudError() { return methodsError; },
@@ -292,6 +324,9 @@
         return mapOrder(o);
       },
       async saveCatalog(draft, saved) {
+        // Si la traducció falla, es desa igualment.
+        txError = '';
+        try { await translateChanged(draft, saved); } catch (e) { txError = e.message; }
         const c = cleanCatalog(draft);
         const now = new Date().toISOString();
         await rest('store?on_conflict=key', {

@@ -709,6 +709,11 @@
   S.push(["Es reutilitza: retira la part cremada, tamisa i torna a compactar.","Se reutiliza: retira la parte quemada, tamiza y vuelve a compactar.","Reusable: remove the burnt part, sieve and ram it again.","Si riutilizza: togli la parte bruciata, setaccia e ricompatta."]);
   S.push(["Tot sobre la sorra de fosa PetroBond","Todo sobre la arena de fundición PetroBond","All about PetroBond foundry sand","Tutto sulla sabbia da fonderia PetroBond"]);
   S.push(["Vermell","Rojo","Red","Rosso"]);
+  S.push(["Mida","Tamaño","Size","Misura"]);
+  S.push(["Comparteix","Compartir","Share","Condividi"]);
+  S.push(["Enllaç copiat.","Enlace copiado.","Link copied.","Link copiato."]);
+  S.push(["Copia l'enllaç:","Copia el enlace:","Copy the link:","Copia il link:"]);
+  S.push(["Total","Total","Total","Totale"]);
   S.forEach((row) => { dict[row[0]] = row; });
 
   // Idioma per defecte (si l'usuari no n'ha triat cap): castellà a tot Espanya i per defecte.
@@ -765,8 +770,8 @@
     });
     DATA.products.forEach((p, i) => {
       const b = base.products[i];
-      // Traducció desada des del panell d'admin > traducció de fàbrica > català.
-      const x = lang === 'ca' ? {} : { ...(tr.products?.[p.id] || {}), ...(b.i18n?.[lang] || {}) };
+      // Traducció desada des del panell d'admin > traducció de fàbrica > text original.
+      const x = lang === 'ca' ? { ...(b.i18n?.ca || {}) } : { ...(tr.products?.[p.id] || {}), ...(b.i18n?.[lang] || {}) };
       if (Array.isArray(x.description) && !x.description.length) delete x.description;
       Object.assign(p, {
         name: x.name || b.name,

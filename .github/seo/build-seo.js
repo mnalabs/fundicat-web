@@ -306,6 +306,7 @@ async function main() {
   write('es/index.html', fs.readFileSync(path.join(OUT, 'index.html'), 'utf8'));
 
   // Productes per a Google Merchant Center (fitxes gratuïtes a Google Shopping), en castellà.
+  const groupOf = (p) => { const main = p.variantOf || p.id; return catalogs.es.products.some((x) => x.id !== p.id && (x.id === main || x.variantOf === main)) ? main : ''; };
   const feed = catalogs.es.products.filter((p) => (p.images || []).length && Number(p.price) > 0).map((p) => {
     const seo = content.products.es[p.id];
     const title = seo ? seo[0].replace(' | Fundicat', '') : `${p.name} ${p.variant || ''}`.trim();
@@ -314,6 +315,7 @@ async function main() {
       id: p.id, title, description: text || title, link: SITE + urlOf('es', 'product', slugOf(p)), image_link: p.images[0],
       availability: Number(p.stock) > 0 ? 'in_stock' : 'out_of_stock', price: `${Number(p.price).toFixed(2)} EUR`,
       condition: 'new', brand: 'Fundicat', identifier_exists: 'no',
+      ...(groupOf(p) ? { item_group_id: groupOf(p) } : {}),
       ...(p.weight ? { shipping_weight: `${p.weight} kg` } : {}),
       ...(isPetro(p) ? { color: 'Rojo', material: 'PetroBond' } : {}),
     };

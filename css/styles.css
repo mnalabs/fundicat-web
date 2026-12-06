@@ -815,3 +815,19 @@ body.lb-open { overflow: hidden; }
 .sand-formats b { color: var(--ink); }
 .seo-img { max-width: 420px; width: 100%; height: auto; border-radius: var(--r); }
 @media (max-width: 734px) { .sand-home { grid-template-columns: 1fr; } }
+
+/* Fitxa: mides (variants) i compartir */
+.pdp-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.share { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; }
+.share:hover { border-color: var(--ink); }
+.sizes { margin-top: 20px; }
+.sizes-label { margin: 0 0 8px; font-size: .95rem; }
+.sizes-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.size { display: flex; flex-direction: column; gap: 2px; min-width: 92px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); text-decoration: none; line-height: 1.25; }
+.size:hover { border-color: var(--ink); }
+.size.is-on { border: 2px solid var(--ink); padding: 9px 13px; }
+.size.is-out { opacity: .5; }
+.size-name { font-weight: 600; }
+.size-price { font-size: .95rem; }
+.size-kg { font-size: .75rem; color: var(--muted); }
+.qty-total { margin: 8px 0 0; min-height: 1.2em; }

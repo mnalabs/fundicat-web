@@ -11,6 +11,7 @@
   const fmtDate = (iso) => new Date(iso).toLocaleString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const uid = (p) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
   const LANGS = [['es', 'Castellà'], ['en', 'Anglès'], ['it', 'Italià']];
+  const P_LANGS = [['ca', 'Català'], ...LANGS]; // productes: també el català pot ser una traducció
   const ARTS = [['bag', 'Sac'], ['kit', 'Caixa'], ['crucible', 'Crisol'], ['flask', 'Flascó'], ['jar', 'Pot'], ['tongs', 'Pinces'], ['furnace', 'Forn'], ['ingot', 'Lingotera'], ['antler', 'Banya'], ['sepia', 'Os de sípia'], ['wood', 'Fusta'], ['horn', 'Plaques'], ['nacre', 'Nacre'], ['grain', 'Granalla'], ['wax', 'Cera'], ['goldleaf', "Fulla d'or"], ['damascus', "Barra d'acer"]];
   const ORDER_STATUS = { nova: ['Pendent de pagament', 'badge-warn'], pagada: ['Pagada', 'badge-ok'], enviada: ['Enviada', 'badge-ok'], lliurada: ['Lliurada', ''], 'cancel·lada': ['Cancel·lada', 'badge-bad'] };
   const QUOTE_STATUS = { nou: ['Nou', 'badge-info'], respost: ['Respost', 'badge-warn'], acceptat: ['Acceptat', 'badge-ok'], descartat: ['Descartat', 'badge-bad'] };
@@ -150,7 +151,7 @@
     try {
       saved = await BE.saveCatalog(draft, saved);
       draft = clone(saved); dirty = false;
-      toast('Canvis desats. Ja són visibles a la botiga.');
+      toast(BE.txError ? `Canvis desats, però sense traduir: ${BE.txError}` : 'Canvis desats. Ja són visibles a la botiga.');
       render();
     } catch (err) {
       handle(err);
@@ -723,6 +724,25 @@
   // Té el necessari per calcular l'enviament sol: pes, i mides si no és voluminós.
   const shipReady = (p) => Number(p.weight) > 0 && (p.oversize || (Number(p.dims?.l) > 0 && Number(p.dims?.w) > 0 && Number(p.dims?.h) > 0));
 
+  // Mides d'un producte (com a Amazon): el principal mostra totes les mides; cada mida és un producte més.
+  function sizesCard(p) {
+    const main = p.variantOf ? draft.products.find((x) => x.id === p.variantOf) : p;
+    if (p.variantOf && !main) return '';
+    const family = [main, ...draft.products.filter((x) => x.variantOf === main.id)];
+    const rows = family.map((x) => `<tr>
+      <td><a href="#/productes/${esc(x.id)}" ${x.id === p.id ? 'style="font-weight:600"' : ''}>${esc(x.variant || 'Sense mida')}</a>${x.status === 'active' ? '' : ' <span class="badge">Esborrany</span>'}</td>
+      <td class="num"><input class="cell" type="number" min="0" step="0.01" value="${x.price}" data-size-cell="price" data-id="${esc(x.id)}" aria-label="Preu de ${esc(x.variant)}"></td>
+      <td class="num"><input class="cell" type="number" min="0" step="1" value="${x.stock}" data-size-cell="stock" data-id="${esc(x.id)}" aria-label="Estoc de ${esc(x.variant)}"></td>
+      <td class="num"><input class="cell" type="number" min="0" step="0.05" value="${x.weight || ''}" data-size-cell="weight" data-id="${esc(x.id)}" aria-label="Pes de ${esc(x.variant)}"></td>
+    </tr>`).join('');
+    return `<section class="card" data-sec="prod:general">
+      <div class="card-head"><h2>Mides</h2><button type="button" class="btn btn-plain" data-add-size="${esc(main.id)}">+ Afegeix una mida</button></div>
+      ${family.length > 1 ? '' : '<p class="muted small">Si el producte té diverses mides (2 kg, 5 kg, 10 kg…), afegeix-les aquí: el client les tria dins la mateixa fitxa i cada mida té el seu preu, estoc, pes i descomptes per volum.</p>'}
+      <table class="list"><thead><tr><th>Mida</th><th class="num">Preu €</th><th class="num">Estoc</th><th class="num">Pes kg</th></tr></thead><tbody>${rows}</tbody></table>
+      ${p.variantOf ? `<p class="muted small">Aquesta és una mida de <a href="#/productes/${esc(main.id)}">${esc(main.name)}</a>. Els descomptes per volum d'aquesta mida són a "Preu i estoc".</p>` : ''}
+    </section>`;
+  }
+
   function productEditor(id) {
     const p = draft.products.find((x) => x.id === id);
     if (!p) return '<div class="page"><div class="empty">Aquest producte no existeix. <a href="#/productes">Torna als productes</a></div></div>';
@@ -744,6 +764,7 @@
               <label class="field"><span>Descripció</span><textarea data-f="description" data-type="paras" rows="6"></textarea><small>Separa els paràgrafs amb una línia en blanc.</small></label>
             </section>
 
+            ${sizesCard(p)}
             <section class="card" data-sec="prod:general">
               <div class="card-head"><h2>Multimèdia</h2><span class="muted small">La primera imatge és la principal</span></div>
               <div class="media-grid" id="media">
@@ -812,9 +833,10 @@
             </section>
             <section class="card" data-sec="prod:traduccions">
               <h2>Traduccions</h2>
-              <p class="muted small">Si deixes un camp buit, es fa servir la traducció per defecte o el text en català.</p>
-              <div class="tabs" data-tabs="p-tr" role="tablist">${LANGS.map(([l, n]) => `<button type="button" role="tab" data-lang="${l}">${n}</button>`).join('')}</div>
-              ${LANGS.map(([l]) => `
+              <p class="muted small">S'omplen soles quan deses un producte nou o en canvies els textos. Pots escriure en castellà o en català. Si en corregeixes alguna a mà, es respecta fins que tornis a canviar aquell text.</p>
+              ${BE.translateProduct ? '<p><button type="button" class="btn btn-ghost" id="translate">Tradueix ara</button></p>' : ''}
+              <div class="tabs" data-tabs="p-tr" role="tablist">${P_LANGS.map(([l, n]) => `<button type="button" role="tab" data-lang="${l}">${n}</button>`).join('')}</div>
+              ${P_LANGS.map(([l]) => `
                 <div data-panel="p-tr" data-lang="${l}" class="col">
                   <label class="field"><span>Títol</span><input data-f="i18n.${l}.name" placeholder="${tr(l, 'name')}"></label>
                   <label class="field"><span>Variant</span><input data-f="i18n.${l}.variant"></label>
@@ -832,6 +854,7 @@
             <section class="card">
               <h2>Organització</h2>
               <label class="field"><span>Categoria</span><select data-f="category">${draft.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+              <label class="field"><span>Variant de</span><select data-f="variantOf"><option value="">— Producte principal —</option>${others.filter((o) => !o.variantOf).map((o) => `<option value="${esc(o.id)}">${esc(o.name)} ${esc(o.variant)}</option>`).join('')}</select><small>Si és una mida d'un altre producte, tria'l: surt dins la seva fitxa i no com a targeta pròpia.</small></label>
               <label class="field"><span>Etiqueta</span><input data-f="badge" placeholder="Més venut, Nou…" maxlength="40"></label>
               <label class="field" style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-f="exemple" style="width:auto;min-height:0"> <span>Marcar com a producte d'exemple</span></label>
             </section>
@@ -863,8 +886,38 @@
       if (path === 'status' || path === 'oversize') render();
     });
     net();
+    $$('[data-size-cell]', main).forEach((el) => el.addEventListener('input', () => {
+      const x = draft.products.find((y) => y.id === el.dataset.id);
+      if (!x || el.value === '') return;
+      const v = Math.max(0, Number(el.value) || 0);
+      const k = el.dataset.sizeCell;
+      x[k] = k === 'stock' ? Math.floor(v) : Math.round(v * 100) / 100;
+      markDirty();
+      if (x.id === p.id) { const input = $(`[data-f="${k}"]`, main); if (input) input.value = x[k]; if (k === 'price') net(); }
+    }));
+    $('[data-add-size]', main)?.addEventListener('click', (e) => {
+      const base = draft.products.find((x) => x.id === e.currentTarget.dataset.addSize);
+      const copy = clone(base);
+      Object.assign(copy, { id: uid('p'), slug: '', sku: '', variant: '', status: 'draft', variantOf: base.id, tiers: [], badge: undefined, price: 0, i18n: { ca: {}, es: {}, en: {}, it: {} } });
+      delete copy.badge;
+      draft.products.splice(draft.products.indexOf(base) + 1, 0, copy);
+      markDirty();
+      toast('Mida afegida com a esborrany. Posa-hi la mida, el preu i el pes, i activa-la.');
+      location.hash = `#/productes/${copy.id}`;
+    });
     bindTabs(main);
     bindSecTabs(main);
+    $('#translate', main)?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Traduint…';
+      try {
+        await BE.translateProduct(p);
+        markDirty(); render();
+        toast('Traduccions fetes. Prem Desa per publicar-les.');
+      } catch (err) {
+        btn.disabled = false; btn.textContent = 'Tradueix ara';
+        handle(err);
+      }
+    });
 
     // Imatges
     bindDrop($('.drop', main), async (files) => {
