@@ -444,7 +444,7 @@
     const sizes = family.length > 1 ? `
         <div class="sizes" role="group" aria-label="${t(vlabel)}">
           <p class="sizes-label"><b>${t(vlabel)}:</b> ${esc(p.variant)}</p>
-          <div class="sizes-row">${family.map((x) => `<a class="size ${x.badge ? 'has-badge' : ''} ${x.id === p.id ? 'is-on' : ''} ${x.stock > 0 ? '' : 'is-out'}" href="#/producte/${esc(x.slug)}" ${x.id === p.id ? 'aria-current="true"' : ''}>
+          <div class="sizes-row">${family.map((x) => `<a class="size ${x.badge ? 'has-badge' : ''} ${x.id === p.id ? 'is-on' : ''} ${x.stock > 0 ? '' : 'is-out'}" href="#/producte/${esc(SEO_SLUGS[x.id] || x.slug)}" ${x.id === p.id ? 'aria-current="true"' : ''}>
             ${x.badge ? `<span class="size-badge ${/of+ert|\bsale\b/i.test(x.badge) ? 'is-sale' : ''}">${esc(t(x.badge))}</span>` : ''}<span class="size-name">${vtype === 'color' && x.swatch ? `<i class="dot" style="background:${esc(x.swatch)}"></i>` : ''}${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${vtype === 'pes' && kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
           </a>`).join('')}</div>
         </div>` : '';
@@ -1574,7 +1574,7 @@
     if (!b) return;
     const p = catalog.bySlug(b.dataset.share);
     if (!p) return;
-    const url = `${location.origin}/#/producte/${p.slug}`;
+    const url = `${location.origin}/#/producte/${SEO_SLUGS[p.id] || p.slug}`;
     try {
       if (navigator.share) { await navigator.share({ title: fullName(p), text: p.short, url }); return; }
       await navigator.clipboard.writeText(url);
