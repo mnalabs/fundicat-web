@@ -734,11 +734,13 @@
       <td class="num"><input class="cell" type="number" min="0" step="0.01" value="${x.price}" data-size-cell="price" data-id="${esc(x.id)}" aria-label="Preu de ${esc(x.variant)}"></td>
       <td class="num"><input class="cell" type="number" min="0" step="1" value="${x.stock}" data-size-cell="stock" data-id="${esc(x.id)}" aria-label="Estoc de ${esc(x.variant)}"></td>
       <td class="num"><input class="cell" type="number" min="0" step="0.05" value="${x.weight || ''}" data-size-cell="weight" data-id="${esc(x.id)}" aria-label="Pes de ${esc(x.variant)}"></td>
+      ${['l', 'w', 'h'].map((d) => `<td class="num"><input class="cell" type="number" min="0" step="0.5" value="${x.dims?.[d] || ''}" data-size-dim="${d}" data-id="${esc(x.id)}" aria-label="${d === 'l' ? 'Llarg' : d === 'w' ? 'Ample' : 'Alt'} de ${esc(x.variant)}"></td>`).join('')}
     </tr>`).join('');
     return `<section class="card" data-sec="prod:general">
       <div class="card-head"><h2>Mides</h2><button type="button" class="btn btn-plain" data-add-size="${esc(main.id)}">+ Afegeix una mida</button></div>
-      ${family.length > 1 ? '' : '<p class="muted small">Si el producte té diverses mides (2 kg, 5 kg, 10 kg…), afegeix-les aquí: el client les tria dins la mateixa fitxa i cada mida té el seu preu, estoc, pes i descomptes per volum.</p>'}
-      <table class="list"><thead><tr><th>Mida</th><th class="num">Preu €</th><th class="num">Estoc</th><th class="num">Pes kg</th></tr></thead><tbody>${rows}</tbody></table>
+      ${family.length > 1 ? '' : '<p class="muted small">Si el producte té diverses mides (2 kg, 5 kg, 10 kg…), afegeix-les aquí: el client les tria dins la mateixa fitxa.</p>'}
+      <p class="muted small">Cada mida té el seu preu, estoc, pes i mides de la caixa (l'enviament es calcula sol amb el pes i les mides). El nom, el resum, la descripció i la categoria són els del producte principal, i es copien a totes les mides en desar.</p>
+      <table class="list"><thead><tr><th>Mida</th><th class="num">Preu €</th><th class="num">Estoc</th><th class="num">Pes kg</th><th class="num">Llarg</th><th class="num">Ample</th><th class="num">Alt</th></tr></thead><tbody>${rows}</tbody></table>
       ${p.variantOf ? `<p class="muted small">Aquesta és una mida de <a href="#/productes/${esc(main.id)}">${esc(main.name)}</a>. Els descomptes per volum d'aquesta mida són a "Preu i estoc".</p>` : ''}
     </section>`;
   }
@@ -758,10 +760,10 @@
         <div class="grid-2">
           <div class="col">
             <section class="card" data-sec="prod:general">
-              <label class="field"><span>Títol</span><input data-f="name" maxlength="200" required></label>
+              <label class="field"><span>Títol</span><input data-f="name" maxlength="200" required ${p.variantOf ? 'disabled' : ''}></label>
               <label class="field"><span>Variant</span><input data-f="variant" placeholder="5 kg, Acer · 40 cm…" maxlength="200"></label>
-              <label class="field"><span>Resum</span><input data-f="short" maxlength="500"><small>Una frase. Surt sota el títol i a les cerques.</small></label>
-              <label class="field"><span>Descripció</span><textarea data-f="description" data-type="paras" rows="6"></textarea><small>Separa els paràgrafs amb una línia en blanc.</small></label>
+              <label class="field"><span>Resum</span><input data-f="short" maxlength="500" ${p.variantOf ? 'disabled' : ''}><small>Una frase. Surt sota el títol i a les cerques.</small></label>
+              <label class="field"><span>Descripció</span><textarea data-f="description" data-type="paras" rows="6" ${p.variantOf ? 'disabled' : ''}></textarea><small>Separa els paràgrafs amb una línia en blanc.</small></label>
             </section>
 
             ${sizesCard(p)}
@@ -894,6 +896,13 @@
       x[k] = k === 'stock' ? Math.floor(v) : Math.round(v * 100) / 100;
       markDirty();
       if (x.id === p.id) { const input = $(`[data-f="${k}"]`, main); if (input) input.value = x[k]; if (k === 'price') net(); }
+    }));
+    $$('[data-size-dim]', main).forEach((el) => el.addEventListener('input', () => {
+      const x = draft.products.find((y) => y.id === el.dataset.id);
+      if (!x || el.value === '') return;
+      x.dims = { ...(x.dims || {}), [el.dataset.sizeDim]: Math.max(0, Number(el.value) || 0) };
+      markDirty();
+      if (x.id === p.id) { const input = $(`[data-f="dims.${el.dataset.sizeDim}"]`, main); if (input) input.value = x.dims[el.dataset.sizeDim]; }
     }));
     $('[data-add-size]', main)?.addEventListener('click', (e) => {
       const base = draft.products.find((x) => x.id === e.currentTarget.dataset.addSize);

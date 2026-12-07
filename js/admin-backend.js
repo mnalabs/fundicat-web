@@ -63,6 +63,25 @@
     return [f, Array.isArray(v) ? v.map((x) => str(x)).filter(Boolean) : str(v)];
   }).filter(([, v]) => (Array.isArray(v) ? v.length : v)))]));
 
+  // Les mides d'un producte comparteixen amb el principal el nom, el resum, la descripció, la categoria i les seves traduccions.
+  // El preu, l'estoc, el pes, les mides de la caixa, les fotos, la referència i la mida (variant) són de cada una.
+  function syncSizes(draft) {
+    for (const c of draft.products) {
+      const main = c.variantOf && draft.products.find((x) => x.id === c.variantOf);
+      if (!main || main.variantOf) continue;
+      ['name', 'short', 'category'].forEach((f) => { c[f] = main[f]; });
+      c.description = [...(main.description || [])];
+      c.i18n = JSON.parse(JSON.stringify(c.i18n || {}));
+      for (const l of ['ca', 'es', 'en', 'it']) {
+        c.i18n[l] = c.i18n[l] || {};
+        for (const f of ['name', 'short', 'description']) {
+          const v = main.i18n?.[l]?.[f];
+          if (v && (!Array.isArray(v) || v.length)) c.i18n[l][f] = JSON.parse(JSON.stringify(v)); else delete c.i18n[l][f];
+        }
+      }
+    }
+  }
+
   function cleanProduct(p, catIds) {
     const name = str(p.name, 200).trim();
     if (!name) throw new Error('Tots els productes necessiten un títol.');
@@ -247,7 +266,8 @@
     async function translateChanged(draft, saved) {
       for (const p of draft.products) {
         const old = saved.products.find((x) => x.id === p.id);
-        const changed = TX_FIELDS.filter((f) => (old ? txParts(p[f]).join('\n') !== txParts(old[f]).join('\n') : p.name !== 'Producte nou'));
+        // Les mides prenen la traducció del principal (syncSizes): només cal traduir-ne la mida.
+        const changed = (p.variantOf ? ['variant'] : TX_FIELDS).filter((f) => (old ? txParts(p[f]).join('\n') !== txParts(old[f]).join('\n') : p.name !== 'Producte nou'));
         if (changed.length) await translateProduct(p, changed);
       }
     }
@@ -327,6 +347,7 @@
         // Si la traducció falla, es desa igualment.
         txError = '';
         try { await translateChanged(draft, saved); } catch (e) { txError = e.message; }
+        syncSizes(draft);
         const c = cleanCatalog(draft);
         const now = new Date().toISOString();
         await rest('store?on_conflict=key', {
@@ -497,7 +518,7 @@
         return { orders, quotes };
       },
       pushReady: false,
-      saveCatalog: (draft) => api('/api/admin/catalog', { method: 'PUT', body: draft }),
+      saveCatalog: (draft) => { syncSizes(draft); return api('/api/admin/catalog', { method: 'PUT', body: draft }); },
       async upload(file) {
         checkImage(file);
         const res = await fetch('/api/admin/upload', { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': file.type }, body: file });
