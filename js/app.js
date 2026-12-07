@@ -132,9 +132,11 @@
   const tag = (p) => (p.badge ? `<span class="tag">${esc(t(p.badge))}</span>` : p.exemple ? `<span class="tag tag-muted">${t('Producte d\'exemple')}</span>` : '');
   const addLabel = (p) => esc(t('Afegeix {name} a la cistella', { name: fullName(p) }));
 
+  // Cartell d'oferta: si alguna variant és en oferta, es veu a la targeta abans d'entrar.
+  const saleFlag = (p) => { const v = catalog.family(p).find((x) => /of+ert|\bsale\b/i.test(x.badge || '')); return v ? `<span class="card-flag">${esc(v.badge)}</span>` : ''; };
   const card = (p) => `
     <article class="card">
-      <a href="#/producte/${p.slug}" class="card-media">${art(p)}</a>
+      <a href="#/producte/${p.slug}" class="card-media">${art(p)}${saleFlag(p)}</a>
       <div class="card-body">
         ${tag(p)}
         <h3><a href="#/producte/${p.slug}">${esc(p.name)}</a></h3>

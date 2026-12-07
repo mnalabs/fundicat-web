@@ -836,3 +836,5 @@ body.lb-open { overflow: hidden; }
 .size.has-badge { margin-top: 10px; }
 .size-badge { position: absolute; top: -9px; left: 10px; padding: 1px 8px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: .68rem; font-weight: 600; letter-spacing: 0; line-height: 1.5; white-space: nowrap; }
 .size-badge.is-sale { background: #c4271d; color: #fff; }
+.card-media { position: relative; }
+.card-flag { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; background: #c4271d; color: #fff; font-size: .75rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
