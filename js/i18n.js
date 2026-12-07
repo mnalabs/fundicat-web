@@ -709,6 +709,8 @@
   S.push(["Es reutilitza: retira la part cremada, tamisa i torna a compactar.","Se reutiliza: retira la parte quemada, tamiza y vuelve a compactar.","Reusable: remove the burnt part, sieve and ram it again.","Si riutilizza: togli la parte bruciata, setaccia e ricompatta."]);
   S.push(["Tot sobre la sorra de fosa PetroBond","Todo sobre la arena de fundición PetroBond","All about PetroBond foundry sand","Tutto sulla sabbia da fonderia PetroBond"]);
   S.push(["Vermell","Rojo","Red","Rosso"]);
+  S.push(["Més venut","Más vendido","Best seller","Più venduto"]);
+  S.push(["En oferta","En oferta","On sale","In offerta"]);
   S.push(["Pes","Peso","Weight","Peso"]);
   S.push(["Color","Color","Colour","Colore"]);
   S.push(["Quantitat","Cantidad","Quantity","Quantità"]);

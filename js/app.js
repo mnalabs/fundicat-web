@@ -129,7 +129,7 @@
     box.querySelector('.lb-close').focus();
   }
 
-  const tag = (p) => (p.badge ? `<span class="tag">${esc(p.badge)}</span>` : p.exemple ? `<span class="tag tag-muted">${t('Producte d\'exemple')}</span>` : '');
+  const tag = (p) => (p.badge ? `<span class="tag">${esc(t(p.badge))}</span>` : p.exemple ? `<span class="tag tag-muted">${t('Producte d\'exemple')}</span>` : '');
   const addLabel = (p) => esc(t('Afegeix {name} a la cistella', { name: fullName(p) }));
 
   const card = (p) => `
@@ -444,8 +444,8 @@
     const sizes = family.length > 1 ? `
         <div class="sizes" role="group" aria-label="${t(vlabel)}">
           <p class="sizes-label"><b>${t(vlabel)}:</b> ${esc(p.variant)}</p>
-          <div class="sizes-row">${family.map((x) => `<a class="size ${x.id === p.id ? 'is-on' : ''} ${x.stock > 0 ? '' : 'is-out'}" href="#/producte/${esc(x.slug)}" ${x.id === p.id ? 'aria-current="true"' : ''}>
-            <span class="size-name">${vtype === 'color' && x.swatch ? `<i class="dot" style="background:${esc(x.swatch)}"></i>` : ''}${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${vtype === 'pes' && kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
+          <div class="sizes-row">${family.map((x) => `<a class="size ${x.badge ? 'has-badge' : ''} ${x.id === p.id ? 'is-on' : ''} ${x.stock > 0 ? '' : 'is-out'}" href="#/producte/${esc(x.slug)}" ${x.id === p.id ? 'aria-current="true"' : ''}>
+            ${x.badge ? `<span class="size-badge ${/of+ert|\bsale\b/i.test(x.badge) ? 'is-sale' : ''}">${esc(t(x.badge))}</span>` : ''}<span class="size-name">${vtype === 'color' && x.swatch ? `<i class="dot" style="background:${esc(x.swatch)}"></i>` : ''}${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${vtype === 'pes' && kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
           </a>`).join('')}</div>
         </div>` : '';
     return `
