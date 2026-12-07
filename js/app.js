@@ -138,9 +138,9 @@
       <div class="card-body">
         ${tag(p)}
         <h3><a href="#/producte/${p.slug}">${esc(p.name)}</a></h3>
-        <span class="variant">${esc(p.variant)}</span>
+        ${catalog.family(p).length > 1 ? '' : `<span class="variant">${esc(p.variant)}</span>`}
         <div class="card-foot">
-          <span class="price">${m(p.price)}</span>
+          <span class="price">${catalog.family(p).length > 1 ? `${t('Des de')} ${m(Math.min(...catalog.family(p).filter((x) => x.stock > 0 || true).map((x) => x.price)))}` : m(p.price)}</span>
           <button class="btn btn-sm btn-secondary" data-add="${p.id}" aria-label="${addLabel(p)}">${t('Afegeix')}</button>
         </div>
       </div>
@@ -350,7 +350,7 @@
         <p>${t(SAND_NOTE.text)}</p>
         <a class="link" href="${sandUrl()}">${t(SAND_NOTE.link)}</a>
       </div>
-      <ul>${catalog.list({}).filter(isPetro).sort((a, b) => a.price - b.price).map((p) => `<li><a href="#/producte/${p.slug}"><span>${esc(/\d\s*kg/i.test(p.name) ? p.name : `${p.name} ${p.variant}`)}</span><b>${m(p.price)}</b></a></li>`).join('')}</ul>
+      <ul>${catalog.list({}).filter(isPetro).sort((a, b) => a.price - b.price).map((p) => `<li><a href="#/producte/${p.slug}"><span>${esc(p.name)}</span><b>${catalog.family(p).length > 1 ? `${t('Des de')} ${m(Math.min(...catalog.family(p).map((x) => x.price)))}` : m(p.price)}</b></a></li>`).join('')}</ul>
     </section>` : ''}
 
     ${cats.length >= 3 ? `<section class="section cats-section">
@@ -439,11 +439,13 @@
     const tiers = p.tiers || [];
     const family = catalog.family(p);
     const kgOf = (x) => { const k = /(\d+(?:[.,]\d+)?)\s*kg/i.exec(x.variant || ''); return k ? parseFloat(k[1].replace(',', '.')) : 0; };
+    const vtype = (family.find((x) => x.id === (p.variantOf || p.id)) || p).variantType || (family.some((x) => /\d\s*(kg|g)\b/i.test(x.variant || '')) ? 'pes' : '');
+    const vlabel = { pes: 'Pes', color: 'Color', quantitat: 'Quantitat' }[vtype] || 'Mida';
     const sizes = family.length > 1 ? `
-        <div class="sizes" role="group" aria-label="${t('Mida')}">
-          <p class="sizes-label"><b>${t('Mida')}:</b> ${esc(p.variant)}</p>
+        <div class="sizes" role="group" aria-label="${t(vlabel)}">
+          <p class="sizes-label"><b>${t(vlabel)}:</b> ${esc(p.variant)}</p>
           <div class="sizes-row">${family.map((x) => `<a class="size ${x.id === p.id ? 'is-on' : ''} ${x.stock > 0 ? '' : 'is-out'}" href="#/producte/${esc(x.slug)}" ${x.id === p.id ? 'aria-current="true"' : ''}>
-            <span class="size-name">${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
+            <span class="size-name">${vtype === 'color' && x.swatch ? `<i class="dot" style="background:${esc(x.swatch)}"></i>` : ''}${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${vtype === 'pes' && kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
           </a>`).join('')}</div>
         </div>` : '';
     return `

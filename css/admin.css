@@ -340,3 +340,13 @@ dl.meta dd { margin: 0; }
 
 .page, .col { grid-template-columns: minmax(0, 1fr); }
 .seg { min-width: 0; }
+
+/* Admin: variants */
+.variants > summary { cursor: pointer; list-style: none; }
+.variants > summary::-webkit-details-marker { display: none; }
+.vrow { border-top: 1px solid var(--line); padding: 12px 0; }
+.vmain { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.vmore { margin-top: 8px; }
+.vmore summary { cursor: pointer; font-size: .85rem; color: var(--muted, #6e6e73); }
+.vgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; align-items: end; }
+@media (max-width: 640px) { .vmain { grid-template-columns: 1fr 1fr; } .vlabel { grid-column: 1 / -1; } }

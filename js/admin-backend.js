@@ -104,6 +104,8 @@
     };
     if (p.badge) out.badge = str(p.badge, 40);
     if (p.variantOf && p.variantOf !== out.id) out.variantOf = str(p.variantOf, 80);
+    if (['pes', 'color', 'quantitat'].includes(p.variantType)) out.variantType = p.variantType;
+    if (/^#[0-9a-f]{6}$/i.test(p.swatch || '')) out.swatch = p.swatch;
     if (p.exemple) out.exemple = true;
     if (p.oversize) { out.oversize = true; out.shipFixed = round2(num(p.shipFixed)); }
     else {

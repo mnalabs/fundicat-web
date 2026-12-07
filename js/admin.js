@@ -1,6 +1,6 @@
-// Panell d'administració. Treballa sobre una còpia del catàleg (draft): els
+// Panell d'administraciÃ³. Treballa sobre una cÃ²pia del catÃ leg (draft): els
 // canvis s'acumulen entre pantalles i es desen tots alhora, com a Shopify.
-// Comandes i pressupostos es desen a l'instant (no formen part del catàleg).
+// Comandes i pressupostos es desen a l'instant (no formen part del catÃ leg).
 (function () {
   const app = document.getElementById('app');
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -10,10 +10,10 @@
   const eur = (n) => new Intl.NumberFormat('ca-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
   const fmtDate = (iso) => new Date(iso).toLocaleString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const uid = (p) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
-  const LANGS = [['es', 'Castellà'], ['en', 'Anglès'], ['it', 'Italià']];
-  const P_LANGS = [['ca', 'Català'], ...LANGS]; // productes: també el català pot ser una traducció
-  const ARTS = [['bag', 'Sac'], ['kit', 'Caixa'], ['crucible', 'Crisol'], ['flask', 'Flascó'], ['jar', 'Pot'], ['tongs', 'Pinces'], ['furnace', 'Forn'], ['ingot', 'Lingotera'], ['antler', 'Banya'], ['sepia', 'Os de sípia'], ['wood', 'Fusta'], ['horn', 'Plaques'], ['nacre', 'Nacre'], ['grain', 'Granalla'], ['wax', 'Cera'], ['goldleaf', "Fulla d'or"], ['damascus', "Barra d'acer"]];
-  const ORDER_STATUS = { nova: ['Pendent de pagament', 'badge-warn'], pagada: ['Pagada', 'badge-ok'], enviada: ['Enviada', 'badge-ok'], lliurada: ['Lliurada', ''], 'cancel·lada': ['Cancel·lada', 'badge-bad'] };
+  const LANGS = [['es', 'CastellÃ '], ['en', 'AnglÃ¨s'], ['it', 'ItaliÃ ']];
+  const P_LANGS = [['ca', 'CatalÃ '], ...LANGS]; // productes: tambÃ© el catalÃ  pot ser una traducciÃ³
+  const ARTS = [['bag', 'Sac'], ['kit', 'Caixa'], ['crucible', 'Crisol'], ['flask', 'FlascÃ³'], ['jar', 'Pot'], ['tongs', 'Pinces'], ['furnace', 'Forn'], ['ingot', 'Lingotera'], ['antler', 'Banya'], ['sepia', 'Os de sÃ­pia'], ['wood', 'Fusta'], ['horn', 'Plaques'], ['nacre', 'Nacre'], ['grain', 'Granalla'], ['wax', 'Cera'], ['goldleaf', "Fulla d'or"], ['damascus', "Barra d'acer"]];
+  const ORDER_STATUS = { nova: ['Pendent de pagament', 'badge-warn'], pagada: ['Pagada', 'badge-ok'], enviada: ['Enviada', 'badge-ok'], lliurada: ['Lliurada', ''], 'cancelÂ·lada': ['CancelÂ·lada', 'badge-bad'] };
   const QUOTE_STATUS = { nou: ['Nou', 'badge-info'], respost: ['Respost', 'badge-warn'], acceptat: ['Acceptat', 'badge-ok'], descartat: ['Descartat', 'badge-bad'] };
 
   const store = {
@@ -22,14 +22,14 @@
   };
 
   const BE = window.AdminBackend; // capa de dades: Supabase o servidor local (js/admin-backend.js)
-  let saved = null; // últim catàleg desat
-  let draft = null; // còpia de treball
+  let saved = null; // Ãºltim catÃ leg desat
+  let draft = null; // cÃ²pia de treball
   let dirty = false;
   let orders = [];
   let quotes = [];
   const ui = { productFilter: 'all', productQuery: '', productCat: '', productSort: 'pos', selected: new Set(), orderFilter: 'preparar', orderQuery: '', clientQuery: '', period: 30, tab: {}, sec: {} };
 
-  // Qualsevol error de sessió caducada torna a la pantalla d'accés.
+  // Qualsevol error de sessiÃ³ caducada torna a la pantalla d'accÃ©s.
   function handle(err) {
     if (err?.auth) { logout(true); return; }
     toast(err.message, true);
@@ -43,14 +43,14 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 3200);
   }
 
-  // ---------- App al mòbil ----------
+  // ---------- App al mÃ²bil ----------
   const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let installPrompt = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; $('#install-btn')?.removeAttribute('hidden'); });
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
-    // En tocar un avís amb el panell ja obert: ves a la comanda i refresca.
+    // En tocar un avÃ­s amb el panell ja obert: ves a la comanda i refresca.
     navigator.serviceWorker.addEventListener('message', (e) => {
       if (e.data?.type !== 'obre') return;
       const u = new URL(e.data.url, location.href);
@@ -61,7 +61,7 @@
 
   // ---------- Comandes al moment ----------
   // Cada minut (i en tornar a obrir l'app) es tornen a llegir comandes i
-  // pressupostos. El catàleg no es toca, per no perdre canvis sense desar.
+  // pressupostos. El catÃ leg no es toca, per no perdre canvis sense desar.
   let refreshing = false;
   async function refreshLive(force = false) {
     if (!draft || refreshing || !BE.loadLive) return;
@@ -88,7 +88,7 @@
   setInterval(refreshLive, 60_000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshLive(); });
 
-  // ---------- Accés ----------
+  // ---------- AccÃ©s ----------
   const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="5" width="54" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><path d="M15 13h20l-6 8h-8z" fill="currentColor"/><path d="M21 24h26v7H28v5h13v7H28v9h-7z" fill="currentColor"/></svg>';
 
   function showLogin(message = '') {
@@ -96,13 +96,13 @@
       <div class="login">
         <form id="login" novalidate>
           <div class="brand">${LOGO} FUNDICAT</div>
-          <div><h1>Administració</h1><p class="muted">Entra per gestionar la botiga.</p></div>
+          <div><h1>AdministraciÃ³</h1><p class="muted">Entra per gestionar la botiga.</p></div>
           ${BE.needsEmail ? '<label class="field"><span>Correu</span><input type="email" name="email" autocomplete="username" value="fundicatsl@gmail.com" required></label>' : ''}
           <label class="field"><span>Contrasenya</span><input type="password" name="password" autocomplete="current-password" required autofocus></label>
           ${BE.needsEmail ? `<label class="remember"><input type="checkbox" name="remember" ${isApp() ? 'checked' : ''}> Recorda'm en aquest dispositiu</label>` : ''}
           <p class="error" ${message ? '' : 'hidden'}>${esc(message)}</p>
           <button class="btn" type="submit" style="min-height:40px">Entra</button>
-          <a href="/" class="small">← Torna a la botiga</a>
+          <a href="/" class="small">â† Torna a la botiga</a>
         </form>
       </div>`;
     $('#login').addEventListener('submit', async (e) => {
@@ -121,7 +121,7 @@
   function logout(expired = false) {
     BE.logout();
     dirty = false;
-    showLogin(expired ? 'La sessió ha caducat. Torna a entrar.' : '');
+    showLogin(expired ? 'La sessiÃ³ ha caducat. Torna a entrar.' : '');
   }
 
   async function boot() {
@@ -131,7 +131,7 @@
       if (!location.hash) location.hash = '#/inici';
       render();
     } catch (err) {
-      showLogin(err.auth ? 'La sessió ha caducat. Torna a entrar.' : err.message);
+      showLogin(err.auth ? 'La sessiÃ³ ha caducat. Torna a entrar.' : err.message);
     }
   }
 
@@ -147,11 +147,11 @@
     el.hidden = !dirty;
   }
   async function save() {
-    const btn = $('#save'); btn.disabled = true; btn.textContent = 'Desant…';
+    const btn = $('#save'); btn.disabled = true; btn.textContent = 'Desantâ€¦';
     try {
       saved = await BE.saveCatalog(draft, saved);
       draft = clone(saved); dirty = false;
-      toast(BE.txError ? `Canvis desats, però sense traduir: ${BE.txError}` : 'Canvis desats. Ja són visibles a la botiga.');
+      toast(BE.txError ? `Canvis desats, perÃ² sense traduir: ${BE.txError}` : 'Canvis desats. Ja sÃ³n visibles a la botiga.');
       render();
     } catch (err) {
       handle(err);
@@ -193,7 +193,7 @@
     return null;
   }
 
-  // Al menú: comandes pagades per preparar i pressupostos per respondre.
+  // Al menÃº: comandes pagades per preparar i pressupostos per respondre.
   const counts = () => ({ newOrders: orders.filter((o) => o.status === 'pagada').length, newQuotes: quotes.filter((q) => q.status === 'nou').length });
   function paintCounts() {
     const c = counts();
@@ -205,7 +205,7 @@
     });
   }
 
-  // Dies d'entrega per defecte perquè els camps de Configuració surtin plens.
+  // Dies d'entrega per defecte perquÃ¨ els camps de ConfiguraciÃ³ surtin plens.
   function fillShipDefaults() {
     draft.config.company = { name: "Fundicat", nif: "", address: "", registry: "", email: "fundicatsl@gmail.com", phone: "623 008 521", ...(draft.config.company || {}) };
     const s = draft.config.shipping || (draft.config.shipping = {});
@@ -235,28 +235,28 @@
         <button class="btn btn-save" id="save">Desa</button>
       </div>
       <header class="top">
-        <button class="menu-toggle" aria-label="Menú" aria-expanded="false">☰</button>
-        <span class="brand">${LOGO} FUNDICAT <small>Administració</small></span>
+        <button class="menu-toggle" aria-label="MenÃº" aria-expanded="false">â˜°</button>
+        <span class="brand">${LOGO} FUNDICAT <small>AdministraciÃ³</small></span>
         <span class="spacer"></span>
-        <a href="/" target="_blank" rel="noopener">Veure la botiga ↗</a>
+        <a href="/" target="_blank" rel="noopener">Veure la botiga â†—</a>
         <button id="logout">Surt</button>
       </header>
       <div class="shell">
-        <nav class="side" aria-label="Administració">
+        <nav class="side" aria-label="AdministraciÃ³">
           ${nav('inici', 'Inici')}
           <p class="side-group">Vendes</p>
           ${nav('comandes', 'Comandes', newOrders)}
           ${nav('seguiment', 'Enviaments')}
           ${nav('pressupostos', 'Pressupostos', newQuotes)}
           ${nav('clients', 'Clients')}
-          ${nav('marqueting', 'Màrqueting')}
+          ${nav('marqueting', 'MÃ rqueting')}
           ${nav('informes', 'Informes')}
           <p class="side-group">Botiga</p>
           ${nav('productes', 'Productes')}
           ${nav('portada', 'Portada')}
           ${nav('anuncis', 'Anuncis')}
           <hr>
-          ${nav('configuracio', 'Configuració')}
+          ${nav('configuracio', 'ConfiguraciÃ³')}
         </nav>
         <main class="main" id="main">${(VIEWS[r.section] || VIEWS.inici)(r.id)}</main>
       </div>`;
@@ -286,7 +286,7 @@
   const toParas = (v) => v.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const fromParas = (a) => (Array.isArray(a) ? a.join('\n\n') : '');
 
-  // Enllaça els camps [data-f] d'un contenidor a un objecte del draft.
+  // EnllaÃ§a els camps [data-f] d'un contenidor a un objecte del draft.
   function bindFields(root, target, onChange) {
     $$('[data-f]', root).forEach((el) => {
       const path = el.dataset.f;
@@ -322,7 +322,7 @@
   }
 
   // Pestanyes d'apartat: amaguen els blocs [data-sec] que no toquen (els camps
-  // continuen al document, així no es perd cap canvi en passar d'una a l'altra).
+  // continuen al document, aixÃ­ no es perd cap canvi en passar d'una a l'altra).
   const secTabs = (key, tabs) => {
     const cur = tabs.some(([k]) => k === ui.sec[key]) ? ui.sec[key] : tabs[0][0];
     return `<div class="sec-tabs" role="tablist" data-sec-tabs="${key}">${tabs.map(([k, label]) => `<button type="button" role="tab" data-sec-tab="${k}" aria-selected="${k === cur}">${label}</button>`).join('')}</div>`;
@@ -358,7 +358,7 @@
   const VIEWS = {};
   const BINDS = {};
 
-  // ---------- Xifres de vendes (només comandes cobrades) ----------
+  // ---------- Xifres de vendes (nomÃ©s comandes cobrades) ----------
   const SOLD = ['pagada', 'enviada', 'lliurada'];
   const PERIODS = [[7, '7 dies'], [30, '30 dies'], [90, '90 dies'], [365, '12 mesos']];
   const sum = (list, f) => list.reduce((s, x) => s + (Number(f(x)) || 0), 0);
@@ -366,7 +366,7 @@
   const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const soldBetween = (from, to) => orders.filter((o) => SOLD.includes(o.status) && new Date(o.date) >= from && new Date(o.date) < to);
-  // Període actual (inclou avui) i l'anterior de la mateixa durada, per comparar.
+  // PerÃ­ode actual (inclou avui) i l'anterior de la mateixa durada, per comparar.
   function periodData(days) {
     const end = addDays(dayStart(Date.now()), 1);
     const from = addDays(end, -days);
@@ -384,13 +384,13 @@
   }
   const sold30 = () => new Map(soldByProduct(periodData(30).now).map((r) => [r.id, r.qty]));
 
-  const periodPicker = () => `<div class="seg" role="group" aria-label="Període">${PERIODS.map(([d, l]) => `<button type="button" data-period="${d}" class="${ui.period === d ? 'is-on' : ''}" aria-pressed="${ui.period === d}">${l}</button>`).join('')}</div>`;
+  const periodPicker = () => `<div class="seg" role="group" aria-label="PerÃ­ode">${PERIODS.map(([d, l]) => `<button type="button" data-period="${d}" class="${ui.period === d ? 'is-on' : ''}" aria-pressed="${ui.period === d}">${l}</button>`).join('')}</div>`;
   const bindPeriod = () => $$('[data-period]').forEach((b) => b.addEventListener('click', () => { ui.period = +b.dataset.period; render(); }));
 
   function delta(now, before) {
     if (!before) return '<small>sense dades per comparar</small>';
     const pct = Math.round(((now - before) / before) * 100);
-    return `<small><em class="${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}">${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct)}%</em> respecte l'anterior</small>`;
+    return `<small><em class="${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}">${pct > 0 ? 'â–²' : pct < 0 ? 'â–¼' : '='} ${Math.abs(pct)}%</em> respecte l'anterior</small>`;
   }
 
   // Barres de vendes: per dia, per setmana (90 dies) o per mes (12 mesos).
@@ -408,7 +408,7 @@
       const step = ui.period === 90 ? 7 : 1;
       for (let a = p.from; a < p.end; a = addDays(a, step)) {
         const b = addDays(a, step) < p.end ? addDays(a, step) : p.end;
-        out.push({ a, b, label: short(a), title: step === 1 ? short(a) : `${short(a)} – ${short(addDays(b, -1))}` });
+        out.push({ a, b, label: short(a), title: step === 1 ? short(a) : `${short(a)} â€“ ${short(addDays(b, -1))}` });
       }
     }
     return out.map((x) => { const l = soldBetween(x.a, x.b); return { ...x, total: sum(l, (o) => o.total), n: l.length }; });
@@ -422,10 +422,10 @@
     const data = salesBuckets(p);
     const max = niceMax(Math.max(...data.map((d) => d.total)));
     const every = Math.max(1, Math.ceil(data.length / (window.innerWidth < 600 ? 4 : 7)));
-    const axis = (v) => `${new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 0 }).format(v)} €`;
+    const axis = (v) => `${new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 0 }).format(v)} â‚¬`;
     return `
       <div class="chart">
-        <div class="chart-y"><span>${axis(max)}</span><span>${axis(max / 2)}</span><span>0 €</span></div>
+        <div class="chart-y"><span>${axis(max)}</span><span>${axis(max / 2)}</span><span>0 â‚¬</span></div>
         <div class="chart-plot">
           <div class="bars">${data.map((d) => `<button type="button" class="bar" data-tip="${esc(`${d.title}|${eur(d.total)}|${d.n} ${d.n === 1 ? 'comanda' : 'comandes'}`)}" aria-label="${esc(`${d.title}: ${eur(d.total)}, ${d.n} comandes`)}"><i style="height:${d.total ? Math.max(1.5, (d.total / max) * 100) : 0}%"></i></button>`).join('')}</div>
           <div class="chart-x">${data.map((d, i) => `<span>${(data.length - 1 - i) % every === 0 ? esc(d.label) : ''}</span>`).join('')}</div>
@@ -433,8 +433,8 @@
         </div>
       </div>
       <details class="chart-table"><summary>Veure les xifres en taula</summary>
-        <table class="list"><thead><tr><th>Període</th><th class="num">Comandes</th><th class="num">Vendes</th></tr></thead>
-        <tbody>${data.filter((d) => d.n).map((d) => `<tr><td>${esc(d.title)}</td><td class="num">${d.n}</td><td class="num">${eur(d.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sense vendes en aquest període.</td></tr>'}</tbody></table>
+        <table class="list"><thead><tr><th>PerÃ­ode</th><th class="num">Comandes</th><th class="num">Vendes</th></tr></thead>
+        <tbody>${data.filter((d) => d.n).map((d) => `<tr><td>${esc(d.title)}</td><td class="num">${d.n}</td><td class="num">${eur(d.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sense vendes en aquest perÃ­ode.</td></tr>'}</tbody></table>
       </details>`;
   }
   function bindChart() {
@@ -490,21 +490,21 @@
           <div class="col">
             <section class="card"><div class="card-head"><h2>Vendes</h2><a href="#/informes">Veure els informes</a></div>${salesChart(p)}</section>
             <section class="card card-flush">
-              <div class="toolbar"><h2 style="flex:1">Últimes comandes</h2><a href="#/comandes">Veure-les totes</a></div>
+              <div class="toolbar"><h2 style="flex:1">Ãšltimes comandes</h2><a href="#/comandes">Veure-les totes</a></div>
               ${orders.length ? ordersTable(orders.slice(0, 6), false) : '<div class="empty">Encara no hi ha comandes.</div>'}
             </section>
           </div>
           <div class="col">
             <section class="card">
               <h2>Per fer</h2>
-              ${todo.length ? `<div class="todo">${todo.map(([n, l, attr, tone]) => `<button type="button" ${attr}><b class="${tone}">${n}</b><span>${l}</span><i aria-hidden="true">›</i></button>`).join('')}</div>` : '<p class="muted">Tot al dia.</p>'}
+              ${todo.length ? `<div class="todo">${todo.map(([n, l, attr, tone]) => `<button type="button" ${attr}><b class="${tone}">${n}</b><span>${l}</span><i aria-hidden="true">â€º</i></button>`).join('')}</div>` : '<p class="muted">Tot al dia.</p>'}
             </section>
             <section class="card">
-              <h2>Més venuts</h2>
-              ${top.length ? meters(top, (r) => r.total, (r) => `${eur(r.total)} <span class="muted small">· ${r.qty} u.</span>`) : '<p class="muted">Sense vendes en aquest període.</p>'}
+              <h2>MÃ©s venuts</h2>
+              ${top.length ? meters(top, (r) => r.total, (r) => `${eur(r.total)} <span class="muted small">Â· ${r.qty} u.</span>`) : '<p class="muted">Sense vendes en aquest perÃ­ode.</p>'}
             </section>
             <section class="card">
-              <h2>Accions ràpides</h2>
+              <h2>Accions rÃ pides</h2>
               <a class="btn btn-ghost" href="#/productes/nou">Afegeix un producte</a>
               <a class="btn btn-ghost" href="#/anuncis/nou">Crea un anunci</a>
               <a class="btn btn-ghost" href="#/marqueting">Envia un correu als clients</a>
@@ -539,11 +539,11 @@
           <div class="kpi"><span>Clients</span><b>${all.length}</b><small>amb alguna compra cobrada</small></div>
           <div class="kpi"><span>Repeteixen</span><b>${repeat}</b><small>${all.length ? Math.round((repeat / all.length) * 100) : 0}% del total</small></div>
           <div class="kpi"><span>Despesa mitjana</span><b>${eur(all.length ? sum(all, (c) => c.total) / all.length : 0)}</b><small>per client</small></div>
-          <div class="kpi"><span>Millor client</span><b>${eur(all[0]?.total)}</b><small>${esc(all[0]?.name || '—')}</small></div>
+          <div class="kpi"><span>Millor client</span><b>${eur(all[0]?.total)}</b><small>${esc(all[0]?.name || 'â€”')}</small></div>
         </div>
         <div class="card card-flush">
-          <div class="toolbar"><input type="search" id="cq" placeholder="Cerca per nom, correu, població o telèfon" value="${esc(ui.clientQuery)}"></div>
-          ${list.length ? `<table class="list"><thead><tr><th>Client</th><th class="hide-sm">Població</th><th class="num">Comandes</th><th class="num">Total comprat</th><th class="hide-sm">Última compra</th></tr></thead>
+          <div class="toolbar"><input type="search" id="cq" placeholder="Cerca per nom, correu, poblaciÃ³ o telÃ¨fon" value="${esc(ui.clientQuery)}"></div>
+          ${list.length ? `<table class="list"><thead><tr><th>Client</th><th class="hide-sm">PoblaciÃ³</th><th class="num">Comandes</th><th class="num">Total comprat</th><th class="hide-sm">Ãšltima compra</th></tr></thead>
           <tbody>${list.map((c) => `<tr data-client="${esc(c.email || c.name)}" tabindex="0" title="Veure les seves comandes"><td><b>${esc(c.name)}</b><br><span class="muted small">${esc(c.email)}</span></td><td class="hide-sm muted">${esc(c.city)}</td><td class="num">${c.n}</td><td class="num">${eur(c.total)}</td><td class="hide-sm muted">${fmtDate(c.last)}</td></tr>`).join('')}</tbody></table>`
           : `<div class="empty">${all.length ? 'Cap client coincideix amb la cerca.' : 'Encara no hi ha cap compra cobrada.'}</div>`}
         </div>
@@ -561,42 +561,42 @@
       tr.addEventListener('click', open);
       tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
     });
-    $('#clients-csv')?.addEventListener('click', () => downloadCsv('clients', ['Nom', 'Correu', 'Telèfon', 'Població', 'País', 'Comandes', 'Total comprat', 'Última compra'],
+    $('#clients-csv')?.addEventListener('click', () => downloadCsv('clients', ['Nom', 'Correu', 'TelÃ¨fon', 'PoblaciÃ³', 'PaÃ­s', 'Comandes', 'Total comprat', 'Ãšltima compra'],
       customers().map((c) => [c.name, c.email, c.phone, c.city, c.country, c.n, csvNum(c.total), new Date(c.last).toLocaleDateString('ca-ES')])));
   };
 
   // ----- Informes -----
-  const PROVINCES = ('Àlaba,Albacete,Alacant,Almeria,Àvila,Badajoz,Illes Balears,Barcelona,Burgos,Càceres,Cadis,Castelló,Ciudad Real,Còrdova,La Corunya,Conca,Girona,Granada,Guadalajara,Guipúscoa,Huelva,Osca,Jaén,Lleó,Lleida,La Rioja,Lugo,Madrid,Màlaga,Múrcia,Navarra,Ourense,Astúries,Palència,Las Palmas,Pontevedra,Salamanca,Santa Cruz de Tenerife,Cantàbria,Segòvia,Sevilla,Sòria,Tarragona,Terol,Toledo,València,Valladolid,Biscaia,Zamora,Saragossa,Ceuta,Melilla').split(',');
+  const PROVINCES = ('Ã€laba,Albacete,Alacant,Almeria,Ã€vila,Badajoz,Illes Balears,Barcelona,Burgos,CÃ ceres,Cadis,CastellÃ³,Ciudad Real,CÃ²rdova,La Corunya,Conca,Girona,Granada,Guadalajara,GuipÃºscoa,Huelva,Osca,JaÃ©n,LleÃ³,Lleida,La Rioja,Lugo,Madrid,MÃ laga,MÃºrcia,Navarra,Ourense,AstÃºries,PalÃ¨ncia,Las Palmas,Pontevedra,Salamanca,Santa Cruz de Tenerife,CantÃ bria,SegÃ²via,Sevilla,SÃ²ria,Tarragona,Terol,Toledo,ValÃ¨ncia,Valladolid,Biscaia,Zamora,Saragossa,Ceuta,Melilla').split(',');
   const placeOf = (c = {}) => {
     const spain = !c.country || /^(es|espa)/i.test(c.country);
-    return spain ? PROVINCES[Number(String(c.zip || '').slice(0, 2)) - 1] || 'Sense província' : c.country;
+    return spain ? PROVINCES[Number(String(c.zip || '').slice(0, 2)) - 1] || 'Sense provÃ­ncia' : c.country;
   };
   function groupSales(list, keyOf) {
     const by = {};
     list.forEach((o) => { const k = keyOf(o); const r = by[k] || (by[k] = { label: esc(k), n: 0, total: 0 }); r.n += 1; r.total += o.total || 0; });
     return Object.values(by).sort((a, b) => b.total - a.total);
   }
-  const money = (r) => `${eur(r.total)} <span class="muted small">· ${r.n} com.</span>`;
+  const money = (r) => `${eur(r.total)} <span class="muted small">Â· ${r.n} com.</span>`;
   VIEWS.informes = () => {
     const p = periodData(ui.period);
     const prods = soldByProduct(p.now);
     const places = groupSales(p.now, (o) => placeOf(o.customer)).slice(0, 8);
-    const pays = groupSales(p.now, (o) => ({ card: 'Targeta', transfer: 'Transferència', bizum: 'Bizum' }[o.method] || o.method || 'Altres'));
+    const pays = groupSales(p.now, (o) => ({ card: 'Targeta', transfer: 'TransferÃ¨ncia', bizum: 'Bizum' }[o.method] || o.method || 'Altres'));
     const ships = groupSales(p.now, (o) => (o.delivery?.method ? shipOf(o) : 'Altres'));
-    const none = '<p class="muted">Sense vendes en aquest període.</p>';
+    const none = '<p class="muted">Sense vendes en aquest perÃ­ode.</p>';
     return `
       <div class="page page-wide">
         <div class="page-head"><h1>Informes</h1>${periodPicker()}<button type="button" class="btn btn-ghost" id="report-csv" ${prods.length ? '' : 'disabled'}>Descarrega (Excel)</button></div>
         <div class="kpis">
-          <div class="kpi"><span>Vendes (IVA inclòs)</span><b>${eur(sum(p.now, (o) => o.total))}</b><small>${p.now.length} comandes</small></div>
-          <div class="kpi"><span>IVA</span><b>${eur(sum(p.now, (o) => o.vat))}</b><small>inclòs a les vendes</small></div>
+          <div class="kpi"><span>Vendes (IVA inclÃ²s)</span><b>${eur(sum(p.now, (o) => o.total))}</b><small>${p.now.length} comandes</small></div>
+          <div class="kpi"><span>IVA</span><b>${eur(sum(p.now, (o) => o.vat))}</b><small>inclÃ²s a les vendes</small></div>
           <div class="kpi"><span>Enviament cobrat</span><b>${eur(sum(p.now, (o) => o.shipping))}</b><small>pagat pels clients</small></div>
-          <div class="kpi"><span>Cancel·lades</span><b>${orders.filter((o) => o.status === 'cancel·lada' && new Date(o.date) >= p.from).length}</b><small>en el període</small></div>
+          <div class="kpi"><span>CancelÂ·lades</span><b>${orders.filter((o) => o.status === 'cancelÂ·lada' && new Date(o.date) >= p.from).length}</b><small>en el perÃ­ode</small></div>
         </div>
         <section class="card card-flush">
           <div class="toolbar"><h2>Vendes per producte</h2></div>
           ${prods.length ? `<table class="list"><thead><tr><th>Producte</th><th class="num">Unitats</th><th class="num hide-xs">Comandes</th><th class="num">Vendes</th></tr></thead>
-          <tbody>${prods.map((r) => `<tr ${draft.products.some((x) => x.id === r.id) ? `data-href="#/productes/${esc(r.id)}"` : ''}><td>${esc(r.name)} <span class="muted">${esc(r.variant)}</span></td><td class="num">${r.qty}</td><td class="num hide-xs">${r.orders.size}</td><td class="num">${eur(r.total)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Sense vendes en aquest període.</div>'}
+          <tbody>${prods.map((r) => `<tr ${draft.products.some((x) => x.id === r.id) ? `data-href="#/productes/${esc(r.id)}"` : ''}><td>${esc(r.name)} <span class="muted">${esc(r.variant)}</span></td><td class="num">${r.qty}</td><td class="num hide-xs">${r.orders.size}</td><td class="num">${eur(r.total)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Sense vendes en aquest perÃ­ode.</div>'}
         </section>
         <div class="grid-3">
           <section class="card"><h2>On compren</h2>${places.length ? meters(places, (r) => r.total, money) : none}</section>
@@ -645,9 +645,9 @@
         <div class="card card-flush">
           <div class="toolbar"><div class="filters">${PRODUCT_FILTERS.map(([k, l, f]) => { const n = draft.products.filter(f).length; return n || k === 'all' || k === ui.productFilter ? `<button data-filter="${k}" class="${ui.productFilter === k ? 'is-on' : ''}">${l} (${n})</button>` : ''; }).join('')}</div></div>
           <div class="toolbar">
-            <input type="search" id="pq" placeholder="Cerca per nom, variant o referència" value="${esc(ui.productQuery)}">
+            <input type="search" id="pq" placeholder="Cerca per nom, variant o referÃ¨ncia" value="${esc(ui.productQuery)}">
             <select id="pcat" class="tool-select" aria-label="Categoria">${opt('', 'Totes les categories', ui.productCat)}${draft.categories.map((c) => opt(c.id, c.name, ui.productCat)).join('')}</select>
-            <select id="psort" class="tool-select" aria-label="Ordena">${[['pos', 'Ordre de la botiga'], ['sold', 'Més venuts'], ['stock', 'Menys estoc'], ['price', 'Més cars'], ['name', 'Nom']].map(([v, l]) => opt(v, l, ui.productSort)).join('')}</select>
+            <select id="psort" class="tool-select" aria-label="Ordena">${[['pos', 'Ordre de la botiga'], ['sold', 'MÃ©s venuts'], ['stock', 'Menys estoc'], ['price', 'MÃ©s cars'], ['name', 'Nom']].map(([v, l]) => opt(v, l, ui.productSort)).join('')}</select>
           </div>
           ${picked ? `<div class="bulkbar"><b>${picked} ${picked === 1 ? 'seleccionat' : 'seleccionats'}</b>
             <button type="button" class="btn btn-ghost" data-do="active">Activa</button>
@@ -661,7 +661,7 @@
             <tbody>${list.map((p) => `
               <tr data-href="#/productes/${esc(p.id)}">
                 <td class="check"><input type="checkbox" data-pick="${esc(p.id)}" aria-label="Selecciona ${esc(p.name)}" ${ui.selected.has(p.id) ? 'checked' : ''}></td>
-                <td><a class="pname" href="#/productes/${esc(p.id)}" style="color:inherit;text-decoration:none">${thumb(p)}<span>${esc(p.name)}<small>${esc(p.variant)} · ${esc(categoryName(p.category))}</small></span></a></td>
+                <td><a class="pname" href="#/productes/${esc(p.id)}" style="color:inherit;text-decoration:none">${thumb(p)}<span>${esc(p.name)}<small>${esc(p.variant)} Â· ${esc(categoryName(p.category))}</small></span></a></td>
                 <td class="hide-sm">${statusBadge(p)}${p.status === 'active' && !shipReady(p) ? ' <span class="badge badge-warn">Sense pes o mides</span>' : ''}</td>
                 <td class="num"><input class="cell ${p.stock < 10 ? 'is-low' : ''}" type="number" min="0" step="1" value="${p.stock}" data-cell="stock" data-id="${esc(p.id)}" aria-label="Estoc de ${esc(p.name)}"></td>
                 <td class="num"><input class="cell" type="number" min="0" step="0.01" value="${p.price}" data-cell="price" data-id="${esc(p.id)}" aria-label="Preu de ${esc(p.name)}"></td>
@@ -671,7 +671,7 @@
             </tbody>
           </table>` : '<div class="empty">Cap producte coincideix amb la cerca.</div>'}
         </div>
-        <p class="muted small">Pots canviar l'estoc i el preu directament a la taula. Després prem «Desa» a dalt.</p>
+        <p class="muted small">Pots canviar l'estoc i el preu directament a la taula. DesprÃ©s prem Â«DesaÂ» a dalt.</p>
       </div>`;
   };
   function bindProductList() {
@@ -704,44 +704,65 @@
       } else chosen.forEach((p) => { p.status = what; });
       markDirty();
       render();
-      toast('Fet. Prem «Desa» perquè es vegi a la botiga.');
+      toast('Fet. Prem Â«DesaÂ» perquÃ¨ es vegi a la botiga.');
     }));
     $$('[data-dup]').forEach((b) => b.addEventListener('click', () => {
       const i = draft.products.findIndex((x) => x.id === b.dataset.dup);
       const copy = clone(draft.products[i]);
-      Object.assign(copy, { id: uid('p'), slug: '', sku: '', name: `${copy.name} (còpia)`, status: 'draft' });
+      Object.assign(copy, { id: uid('p'), slug: '', sku: '', name: `${copy.name} (cÃ²pia)`, status: 'draft' });
       draft.products.splice(i + 1, 0, copy);
       markDirty();
       location.hash = `#/productes/${copy.id}`;
     }));
     $('#products-csv').addEventListener('click', () => {
       const sold = sold30();
-      downloadCsv('productes', ['Referència', 'Producte', 'Variant', 'Categoria', 'Estat', 'Estoc', 'Preu', 'Venuts 30 dies'],
+      downloadCsv('productes', ['ReferÃ¨ncia', 'Producte', 'Variant', 'Categoria', 'Estat', 'Estoc', 'Preu', 'Venuts 30 dies'],
         productList().list.map((p) => [p.sku, p.name, p.variant, categoryName(p.category), p.status === 'active' ? 'Actiu' : 'Esborrany', p.stock, csvNum(p.price), sold.get(p.id) || 0]));
     });
   }
 
-  // Té el necessari per calcular l'enviament sol: pes, i mides si no és voluminós.
+  // TÃ© el necessari per calcular l'enviament sol: pes, i mides si no Ã©s voluminÃ³s.
   const shipReady = (p) => Number(p.weight) > 0 && (p.oversize || (Number(p.dims?.l) > 0 && Number(p.dims?.w) > 0 && Number(p.dims?.h) > 0));
 
-  // Mides d'un producte (com a Amazon): el principal mostra totes les mides; cada mida és un producte més.
-  function sizesCard(p) {
+  // Variants (com a Amazon): el principal agrupa les variants (pes, color o quantitat); cada variant Ã©s un producte mÃ©s.
+  const VTYPES = [['pes', 'Pes (2 kg, 5 kgâ€¦)', '5 kg'], ['color', 'Color', 'Vermell'], ['quantitat', 'Quantitat (pack deâ€¦)', 'Pack de 10']];
+  const vtypeOf = (main, family) => main.variantType || (family.some((x) => /\d\s*(kg|g)\b/i.test(x.variant || '')) ? 'pes' : 'mida');
+  function variantsCard(p) {
     const main = p.variantOf ? draft.products.find((x) => x.id === p.variantOf) : p;
     if (p.variantOf && !main) return '';
     const family = [main, ...draft.products.filter((x) => x.variantOf === main.id)];
-    const rows = family.map((x) => `<tr>
-      <td><a href="#/productes/${esc(x.id)}" ${x.id === p.id ? 'style="font-weight:600"' : ''}>${esc(x.variant || 'Sense mida')}</a>${x.status === 'active' ? '' : ' <span class="badge">Esborrany</span>'}</td>
-      <td class="num"><input class="cell" type="number" min="0" step="0.01" value="${x.price}" data-size-cell="price" data-id="${esc(x.id)}" aria-label="Preu de ${esc(x.variant)}"></td>
-      <td class="num"><input class="cell" type="number" min="0" step="1" value="${x.stock}" data-size-cell="stock" data-id="${esc(x.id)}" aria-label="Estoc de ${esc(x.variant)}"></td>
-      <td class="num"><input class="cell" type="number" min="0" step="0.05" value="${x.weight || ''}" data-size-cell="weight" data-id="${esc(x.id)}" aria-label="Pes de ${esc(x.variant)}"></td>
-      ${['l', 'w', 'h'].map((d) => `<td class="num"><input class="cell" type="number" min="0" step="0.5" value="${x.dims?.[d] || ''}" data-size-dim="${d}" data-id="${esc(x.id)}" aria-label="${d === 'l' ? 'Llarg' : d === 'w' ? 'Ample' : 'Alt'} de ${esc(x.variant)}"></td>`).join('')}
-    </tr>`).join('');
+    const type = main.variantType || (family.length > 1 ? vtypeOf(main, family) : '');
+    const hint = (VTYPES.find((v) => v[0] === type) || VTYPES[0])[2];
+    const num = (label, field, x, step) => `<label class="field"><span>${label}</span><input class="cell" type="number" min="0" step="${step}" value="${x[field] ?? ''}" data-vcell="${field}" data-id="${esc(x.id)}"></label>`;
+    const dim = (d, x) => `<label class="field"><span>${d === 'l' ? 'Llarg' : d === 'w' ? 'Ample' : 'Alt'} caixa (cm)</span><input class="cell" type="number" min="0" step="0.5" value="${x.dims?.[d] ?? ''}" data-vdim="${d}" data-id="${esc(x.id)}"></label>`;
+    const rows = family.map((x) => `
+      <div class="vrow">
+        <div class="vmain">
+          <label class="field vlabel"><span>${x.id === main.id ? 'Variant principal' : 'Variant'}</span><input type="text" maxlength="60" value="${esc(x.variant || '')}" placeholder="${esc(hint)}" data-vtext="variant" data-id="${esc(x.id)}"></label>
+          ${num('Preu â‚¬', 'price', x, '0.01')}
+          ${num('Estoc', 'stock', x, '1')}
+          <a class="btn btn-plain" href="#/productes/${esc(x.id)}">${x.id === p.id ? 'Editant' : 'Edita'}</a>
+        </div>
+        <details class="vmore"><summary>Enviament, referÃ¨ncia i estat${x.status === 'active' ? '' : ' Â· <b>esborrany</b>'}</summary>
+          <div class="vgrid">
+            ${num('Pes amb embalatge (kg)', 'weight', x, '0.05')}
+            ${dim('l', x)}${dim('w', x)}${dim('h', x)}
+            <label class="field"><span>ReferÃ¨ncia (SKU)</span><input type="text" maxlength="80" value="${esc(x.sku || '')}" data-vtext="sku" data-id="${esc(x.id)}"></label>
+            ${type === 'color' ? `<label class="field"><span>Color (mostra)</span><input type="color" value="${esc(x.swatch || '#cccccc')}" data-vtext="swatch" data-id="${esc(x.id)}"></label>` : ''}
+            <label class="field"><span>Estat</span><select data-vtext="status" data-id="${esc(x.id)}"><option value="active" ${x.status === 'active' ? 'selected' : ''}>Actiu</option><option value="draft" ${x.status === 'active' ? '' : 'selected'}>Esborrany</option></select></label>
+            ${x.id === main.id ? '' : `<button type="button" class="btn btn-plain" data-vdel="${esc(x.id)}">Elimina aquesta variant</button>`}
+          </div>
+          <p class="muted small">Les fotos d'aquesta variant s'afegeixen a la seva fitxa (botÃ³ Edita). L'enviament es calcula sol amb el pes i la caixa.</p>
+        </details>
+      </div>`).join('');
     return `<section class="card" data-sec="prod:general">
-      <div class="card-head"><h2>Mides</h2><button type="button" class="btn btn-plain" data-add-size="${esc(main.id)}">+ Afegeix una mida</button></div>
-      ${family.length > 1 ? '' : '<p class="muted small">Si el producte té diverses mides (2 kg, 5 kg, 10 kg…), afegeix-les aquí: el client les tria dins la mateixa fitxa.</p>'}
-      <p class="muted small">Cada mida té el seu preu, estoc, pes i mides de la caixa (l'enviament es calcula sol amb el pes i les mides). El nom, el resum, la descripció i la categoria són els del producte principal, i es copien a totes les mides en desar.</p>
-      <table class="list"><thead><tr><th>Mida</th><th class="num">Preu €</th><th class="num">Estoc</th><th class="num">Pes kg</th><th class="num">Llarg</th><th class="num">Ample</th><th class="num">Alt</th></tr></thead><tbody>${rows}</tbody></table>
-      ${p.variantOf ? `<p class="muted small">Aquesta és una mida de <a href="#/productes/${esc(main.id)}">${esc(main.name)}</a>. Els descomptes per volum d'aquesta mida són a "Preu i estoc".</p>` : ''}
+      <details class="variants" ${family.length > 1 ? 'open' : ''}>
+        <summary><h2 style="display:inline">Variants${family.length > 1 ? ` (${family.length})` : ''}</h2></summary>
+        <p class="muted small">Si el producte es ven en diverses opcions (pes, color o quantitat), afegeix-les aquÃ­: el client les tria dins la mateixa fitxa. Cada variant tÃ© el seu preu, estoc i enviament. El tÃ­tol, el resum, la descripciÃ³ i la categoria sÃ³n els del producte principal.</p>
+        <label class="field" style="max-width:280px"><span>Tipus de variant</span><select data-vtype>${[['', 'Tria el tipus'], ...VTYPES.map((v) => [v[0], v[1]])].map(([v, l]) => `<option value="${v}" ${type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${family.length > 1 || type ? rows : ''}
+        <button type="button" class="btn btn-plain" data-add-variant="${esc(main.id)}">+ Afegeix una variant</button>
+      </details>
     </section>`;
   }
 
@@ -753,22 +774,22 @@
     return `
       <div class="page">
         <div class="page-head">
-          <h1><a class="back" href="#/productes" aria-label="Torna als productes">←</a>${esc(p.name || 'Producte nou')} ${statusBadge(p)}</h1>
-          ${p.status === 'active' && saved.products.some((x) => x.id === p.id) ? `<a class="btn btn-ghost" href="/#/producte/${esc(p.slug)}" target="_blank" rel="noopener">Veure a la botiga ↗</a>` : ''}
+          <h1><a class="back" href="#/productes" aria-label="Torna als productes">â†</a>${esc(p.name || 'Producte nou')} ${statusBadge(p)}</h1>
+          ${p.status === 'active' && saved.products.some((x) => x.id === p.id) ? `<a class="btn btn-ghost" href="/#/producte/${esc(p.slug)}" target="_blank" rel="noopener">Veure a la botiga â†—</a>` : ''}
         </div>
-        ${secTabs("prod", [["general", "General"], ["preu", "Preu i estoc"], ["enviament", "Enviament"], ["detalls", "Més detalls"], ["traduccions", "Traduccions"]])}
+        ${secTabs("prod", [["general", "General"], ["preu", "Preu i estoc"], ["enviament", "Enviament"], ["detalls", "MÃ©s detalls"], ["traduccions", "Traduccions"]])}
         <div class="grid-2">
           <div class="col">
             <section class="card" data-sec="prod:general">
-              <label class="field"><span>Títol</span><input data-f="name" maxlength="200" required ${p.variantOf ? 'disabled' : ''}></label>
-              <label class="field"><span>Variant</span><input data-f="variant" placeholder="5 kg, Acer · 40 cm…" maxlength="200"></label>
-              <label class="field"><span>Resum</span><input data-f="short" maxlength="500" ${p.variantOf ? 'disabled' : ''}><small>Una frase. Surt sota el títol i a les cerques.</small></label>
-              <label class="field"><span>Descripció</span><textarea data-f="description" data-type="paras" rows="6" ${p.variantOf ? 'disabled' : ''}></textarea><small>Separa els paràgrafs amb una línia en blanc.</small></label>
+              <label class="field"><span>TÃ­tol</span><input data-f="name" maxlength="200" required ${p.variantOf ? 'disabled' : ''}></label>
+              <label class="field"><span>Variant</span><input data-f="variant" placeholder="5 kg, Acer Â· 40 cmâ€¦" maxlength="200"></label>
+              <label class="field"><span>Resum</span><input data-f="short" maxlength="500" ${p.variantOf ? 'disabled' : ''}><small>Una frase. Surt sota el tÃ­tol i a les cerques.</small></label>
+              <label class="field"><span>DescripciÃ³</span><textarea data-f="description" data-type="paras" rows="6" ${p.variantOf ? 'disabled' : ''}></textarea><small>Separa els parÃ grafs amb una lÃ­nia en blanc.</small></label>
             </section>
 
-            ${sizesCard(p)}
+            ${variantsCard(p)}
             <section class="card" data-sec="prod:general">
-              <div class="card-head"><h2>Multimèdia</h2><span class="muted small">La primera imatge és la principal</span></div>
+              <div class="card-head"><h2>MultimÃ¨dia</h2><span class="muted small">La primera imatge Ã©s la principal</span></div>
               <div class="media-grid" id="media">
                 ${(p.images || []).map((src, i) => `
                   <div class="media-item">
@@ -781,17 +802,17 @@
                   </div>`).join('')}
                 <div class="drop ${(p.images || []).length ? '' : 'wide'}" tabindex="0" role="button" aria-label="Afegeix imatges">
                   <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
-                  <span><b>Afegeix imatges</b><br>o arrossega-les aquí</span>
-                  <span class="small">JPG, PNG o WebP · màx. 8 MB</span>
+                  <span><b>Afegeix imatges</b><br>o arrossega-les aquÃ­</span>
+                  <span class="small">JPG, PNG o WebP Â· mÃ x. 8 MB</span>
                 </div>
               </div>
-              ${(p.images || []).length ? '' : `<label class="field"><span>Il·lustració provisional</span><select data-f="art">${ARTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><small>Es mostra mentre no hi hagi cap foto.</small></label>`}
+              ${(p.images || []).length ? '' : `<label class="field"><span>IlÂ·lustraciÃ³ provisional</span><select data-f="art">${ARTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><small>Es mostra mentre no hi hagi cap foto.</small></label>`}
             </section>
 
             <section class="card" data-sec="prod:preu">
               <h2>Preu</h2>
               <div class="row">
-                <label class="field"><span>Preu (IVA inclòs)</span><div class="prefix" data-suffix="€"><input data-f="price" data-type="number" type="number" min="0" step="0.01"></div></label>
+                <label class="field"><span>Preu (IVA inclÃ²s)</span><div class="prefix" data-suffix="â‚¬"><input data-f="price" data-type="number" type="number" min="0" step="0.01"></div></label>
                 <div class="field"><span>Sense IVA</span><input class="inline-input" id="net" disabled></div>
               </div>
               <div class="card-head"><h3>Descomptes per volum</h3><button type="button" class="btn btn-plain" id="add-tier">+ Afegeix un tram</button></div>
@@ -803,7 +824,7 @@
             <section class="card" data-sec="prod:preu">
               <h2>Inventari</h2>
               <div class="row">
-                <label class="field"><span>Referència (SKU)</span><input data-f="sku" maxlength="80"></label>
+                <label class="field"><span>ReferÃ¨ncia (SKU)</span><input data-f="sku" maxlength="80"></label>
                 <label class="field"><span>Unitats en estoc</span><input data-f="stock" data-type="number" type="number" min="0" step="1"></label>
               </div>
             </section>
@@ -812,15 +833,15 @@
               <h2>Enviament</h2>
               <div class="row">
                 <label class="field"><span>Pes amb embalatge</span><div class="prefix" data-suffix="kg"><input data-f="weight" data-type="number" type="number" min="0.05" step="0.05"></div><small>Amb el pes es calcula el preu d'enviament.</small></label>
-                <div class="field"><span>&nbsp;</span><label style="display:flex;gap:8px;align-items:center;min-height:34px"><input type="checkbox" data-f="oversize"> Voluminós (va per agència)</label></div>
+                <div class="field"><span>&nbsp;</span><label style="display:flex;gap:8px;align-items:center;min-height:34px"><input type="checkbox" data-f="oversize"> VoluminÃ³s (va per agÃ¨ncia)</label></div>
               </div>
               ${p.oversize ? '' : `<div class="row" style="grid-template-columns:repeat(3,1fr)">
                 <label class="field"><span>Llarg</span><div class="prefix" data-suffix="cm"><input data-f="dims.l" data-type="number" type="number" min="0" step="0.5"></div></label>
                 <label class="field"><span>Ample</span><div class="prefix" data-suffix="cm"><input data-f="dims.w" data-type="number" type="number" min="0" step="0.5"></div></label>
                 <label class="field"><span>Alt</span><div class="prefix" data-suffix="cm"><input data-f="dims.h" data-type="number" type="number" min="0" step="0.5"></div></label>
               </div>
-              <p class="muted small">Mides de la caixa amb què s'envia, per demanar preus als transportistes (Packlink). Si les deixes buides, es fa servir la caixa estàndard de Configuració.</p>`}
-              ${p.oversize ? '<label class="field" style="max-width:240px"><span>Preu d\'enviament fix</span><div class="prefix" data-suffix="€"><input data-f="shipFixed" data-type="number" type="number" min="0" step="0.05"></div><small>No es crea etiqueta automàtica: la prepares tu.</small></label>' : ''}
+              <p class="muted small">Mides de la caixa amb quÃ¨ s'envia, per demanar preus als transportistes (Packlink). Si les deixes buides, es fa servir la caixa estÃ ndard de ConfiguraciÃ³.</p>`}
+              ${p.oversize ? '<label class="field" style="max-width:240px"><span>Preu d\'enviament fix</span><div class="prefix" data-suffix="â‚¬"><input data-f="shipFixed" data-type="number" type="number" min="0" step="0.05"></div><small>No es crea etiqueta automÃ tica: la prepares tu.</small></label>' : ''}
             </section>
 
             <section class="card" data-sec="prod:detalls">
@@ -835,15 +856,15 @@
             </section>
             <section class="card" data-sec="prod:traduccions">
               <h2>Traduccions</h2>
-              <p class="muted small">S'omplen soles quan deses un producte nou o en canvies els textos. Pots escriure en castellà o en català. Si en corregeixes alguna a mà, es respecta fins que tornis a canviar aquell text.</p>
+              <p class="muted small">S'omplen soles quan deses un producte nou o en canvies els textos. Pots escriure en castellÃ  o en catalÃ . Si en corregeixes alguna a mÃ , es respecta fins que tornis a canviar aquell text.</p>
               ${BE.translateProduct ? '<p><button type="button" class="btn btn-ghost" id="translate">Tradueix ara</button></p>' : ''}
               <div class="tabs" data-tabs="p-tr" role="tablist">${P_LANGS.map(([l, n]) => `<button type="button" role="tab" data-lang="${l}">${n}</button>`).join('')}</div>
               ${P_LANGS.map(([l]) => `
                 <div data-panel="p-tr" data-lang="${l}" class="col">
-                  <label class="field"><span>Títol</span><input data-f="i18n.${l}.name" placeholder="${tr(l, 'name')}"></label>
+                  <label class="field"><span>TÃ­tol</span><input data-f="i18n.${l}.name" placeholder="${tr(l, 'name')}"></label>
                   <label class="field"><span>Variant</span><input data-f="i18n.${l}.variant"></label>
                   <label class="field"><span>Resum</span><input data-f="i18n.${l}.short"></label>
-                  <label class="field"><span>Descripció</span><textarea data-f="i18n.${l}.description" data-type="paras" rows="4"></textarea></label>
+                  <label class="field"><span>DescripciÃ³</span><textarea data-f="i18n.${l}.description" data-type="paras" rows="4"></textarea></label>
                 </div>`).join('')}
             </section>
           </div>
@@ -854,10 +875,9 @@
               <select class="inline-input" data-f="status"><option value="active">Actiu (visible a la botiga)</option><option value="draft">Esborrany (ocult)</option></select>
             </section>
             <section class="card">
-              <h2>Organització</h2>
+              <h2>OrganitzaciÃ³</h2>
               <label class="field"><span>Categoria</span><select data-f="category">${draft.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
-              <label class="field"><span>Variant de</span><select data-f="variantOf"><option value="">— Producte principal —</option>${others.filter((o) => !o.variantOf).map((o) => `<option value="${esc(o.id)}">${esc(o.name)} ${esc(o.variant)}</option>`).join('')}</select><small>Si és una mida d'un altre producte, tria'l: surt dins la seva fitxa i no com a targeta pròpia.</small></label>
-              <label class="field"><span>Etiqueta</span><input data-f="badge" placeholder="Més venut, Nou…" maxlength="40"></label>
+              <label class="field"><span>Etiqueta</span><input data-f="badge" placeholder="MÃ©s venut, Nouâ€¦" maxlength="40"></label>
               <label class="field" style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-f="exemple" style="width:auto;min-height:0"> <span>Marcar com a producte d'exemple</span></label>
             </section>
             <button type="button" class="btn btn-danger" id="delete">Elimina el producte</button>
@@ -865,8 +885,8 @@
         </div>
       </div>`;
   }
-  const specRow = (k = '', v = '') => `<div class="kv-row"><input class="inline-input" data-spec-k value="${esc(k)}" placeholder="Nom (p. ex. Pes)"><input class="inline-input" data-spec-v value="${esc(v)}" placeholder="Valor (p. ex. 5 kg)"><button type="button" class="icon-x" data-del-row aria-label="Elimina">✕</button></div>`;
-  const tierRow = (t = { min: 5, off: 0.05 }) => `<div class="tier-row"><label class="field"><span class="small">A partir de (unitats)</span><input class="inline-input" type="number" min="2" step="1" data-tier-min value="${t.min}"></label><label class="field"><span class="small">Descompte</span><div class="prefix" data-suffix="%"><input class="inline-input" type="number" min="1" max="90" step="0.5" data-tier-off value="${Math.round(t.off * 1000) / 10}"></div></label><button type="button" class="icon-x" data-del-row aria-label="Elimina" style="align-self:end">✕</button></div>`;
+  const specRow = (k = '', v = '') => `<div class="kv-row"><input class="inline-input" data-spec-k value="${esc(k)}" placeholder="Nom (p. ex. Pes)"><input class="inline-input" data-spec-v value="${esc(v)}" placeholder="Valor (p. ex. 5 kg)"><button type="button" class="icon-x" data-del-row aria-label="Elimina">âœ•</button></div>`;
+  const tierRow = (t = { min: 5, off: 0.05 }) => `<div class="tier-row"><label class="field"><span class="small">A partir de (unitats)</span><input class="inline-input" type="number" min="2" step="1" data-tier-min value="${t.min}"></label><label class="field"><span class="small">Descompte</span><div class="prefix" data-suffix="%"><input class="inline-input" type="number" min="1" max="90" step="0.5" data-tier-off value="${Math.round(t.off * 1000) / 10}"></div></label><button type="button" class="icon-x" data-del-row aria-label="Elimina" style="align-self:end">âœ•</button></div>`;
 
   BINDS.productes = (id) => {
     if (!id) { bindProductList(); return; }
@@ -888,36 +908,51 @@
       if (path === 'status' || path === 'oversize') render();
     });
     net();
-    $$('[data-size-cell]', main).forEach((el) => el.addEventListener('input', () => {
+    // Variants
+    const mainOf = () => (p.variantOf ? draft.products.find((y) => y.id === p.variantOf) : p);
+    const mirror = (x, path, val) => { if (x.id === p.id) { const input = $(`[data-f="${path}"]`, main); if (input) input.value = val; if (path === 'price') net(); } };
+    $$('[data-vcell]', main).forEach((el) => el.addEventListener('input', () => {
       const x = draft.products.find((y) => y.id === el.dataset.id);
       if (!x || el.value === '') return;
-      const v = Math.max(0, Number(el.value) || 0);
-      const k = el.dataset.sizeCell;
+      const k = el.dataset.vcell; const v = Math.max(0, Number(el.value) || 0);
       x[k] = k === 'stock' ? Math.floor(v) : Math.round(v * 100) / 100;
-      markDirty();
-      if (x.id === p.id) { const input = $(`[data-f="${k}"]`, main); if (input) input.value = x[k]; if (k === 'price') net(); }
+      markDirty(); mirror(x, k, x[k]);
     }));
-    $$('[data-size-dim]', main).forEach((el) => el.addEventListener('input', () => {
+    $$('[data-vdim]', main).forEach((el) => el.addEventListener('input', () => {
       const x = draft.products.find((y) => y.id === el.dataset.id);
       if (!x || el.value === '') return;
-      x.dims = { ...(x.dims || {}), [el.dataset.sizeDim]: Math.max(0, Number(el.value) || 0) };
-      markDirty();
-      if (x.id === p.id) { const input = $(`[data-f="dims.${el.dataset.sizeDim}"]`, main); if (input) input.value = x.dims[el.dataset.sizeDim]; }
+      x.dims = { ...(x.dims || {}), [el.dataset.vdim]: Math.max(0, Number(el.value) || 0) };
+      markDirty(); mirror(x, `dims.${el.dataset.vdim}`, x.dims[el.dataset.vdim]);
     }));
-    $('[data-add-size]', main)?.addEventListener('click', (e) => {
-      const base = draft.products.find((x) => x.id === e.currentTarget.dataset.addSize);
+    $$('[data-vtext]', main).forEach((el) => el.addEventListener('input', () => {
+      const x = draft.products.find((y) => y.id === el.dataset.id);
+      if (!x) return;
+      x[el.dataset.vtext] = el.value;
+      markDirty(); mirror(x, el.dataset.vtext, el.value);
+      if (el.dataset.vtext === 'status') render();
+    }));
+    $('[data-vtype]', main)?.addEventListener('change', (e) => { mainOf().variantType = e.target.value || undefined; markDirty(); render(); });
+    $$('[data-vdel]', main).forEach((b) => b.addEventListener('click', () => {
+      if (!confirm('Vols eliminar aquesta variant? Es perd del tot en desar.')) return;
+      const i = draft.products.findIndex((y) => y.id === b.dataset.vdel);
+      draft.products.splice(i, 1); markDirty();
+      if (p.id === b.dataset.vdel) location.hash = `#/productes/${mainOf().id}`; else render();
+    }));
+    $('[data-add-variant]', main)?.addEventListener('click', (e) => {
+      const base = draft.products.find((x) => x.id === e.currentTarget.dataset.addVariant);
+      if (!base.variantType) { const g = vtypeOf(base, [base]); base.variantType = g === 'mida' ? 'pes' : g; }
       const copy = clone(base);
-      Object.assign(copy, { id: uid('p'), slug: '', sku: '', variant: '', status: 'draft', variantOf: base.id, tiers: [], badge: undefined, price: 0, i18n: { ca: {}, es: {}, en: {}, it: {} } });
-      delete copy.badge;
+      Object.assign(copy, { id: uid('p'), slug: '', sku: '', variant: '', status: 'draft', variantOf: base.id, tiers: [], i18n: { ca: {}, es: {}, en: {}, it: {} } });
+      delete copy.badge; delete copy.variantType; delete copy.swatch;
       draft.products.splice(draft.products.indexOf(base) + 1, 0, copy);
       markDirty();
-      toast('Mida afegida com a esborrany. Posa-hi la mida, el preu i el pes, i activa-la.');
+      toast('Variant afegida com a esborrany. Posa-hi el nom, el preu i el pes, i activa-la.');
       location.hash = `#/productes/${copy.id}`;
     });
     bindTabs(main);
     bindSecTabs(main);
     $('#translate', main)?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Traduint…';
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Traduintâ€¦';
       try {
         await BE.translateProduct(p);
         markDirty(); render();
@@ -967,12 +1002,12 @@
 
     $('#related').addEventListener('change', (e) => {
       const ids = $$('#related input:checked').map((x) => x.value);
-      if (ids.length > 6) { e.target.checked = false; toast('Màxim 6 productes.', true); return; }
+      if (ids.length > 6) { e.target.checked = false; toast('MÃ xim 6 productes.', true); return; }
       p.related = ids; markDirty();
     });
 
     $('#delete').addEventListener('click', () => {
-      if (!confirm(`Vols eliminar "${p.name}"? Quan desis, desapareixerà de la botiga.`)) return;
+      if (!confirm(`Vols eliminar "${p.name}"? Quan desis, desapareixerÃ  de la botiga.`)) return;
       draft.products = draft.products.filter((x) => x.id !== p.id);
       draft.products.forEach((x) => { x.related = (x.related || []).filter((r) => r !== p.id); });
       markDirty();
@@ -987,7 +1022,7 @@
     return `
       <div class="page page-narrow">
         <div class="page-head"><h1>Anuncis</h1><a class="btn" href="#/anuncis/nou">Crea un anunci</a></div>
-        <p class="muted">La <b>barra superior</b> mostra un missatge curt a totes les pàgines (només el primer actiu). Els <b>bàners</b> surten a la portada, sota el producte destacat.</p>
+        <p class="muted">La <b>barra superior</b> mostra un missatge curt a totes les pÃ gines (nomÃ©s el primer actiu). Els <b>bÃ ners</b> surten a la portada, sota el producte destacat.</p>
         <div class="card card-flush">
           ${list.length ? `
           <table class="list">
@@ -995,7 +1030,7 @@
             <tbody>${list.map((a) => `
               <tr data-href="#/anuncis/${esc(a.id)}">
                 <td><a href="#/anuncis/${esc(a.id)}" style="color:inherit;font-weight:550">${esc(a.placement === 'bar' ? a.text : a.title) || '(sense text)'}</a>${a.placement === 'home' && a.subtitle ? `<br><span class="muted small">${esc(a.subtitle)}</span>` : ''}</td>
-                <td><span class="badge ${a.placement === 'bar' ? 'badge-info' : 'badge-warn'}">${a.placement === 'bar' ? 'Barra superior' : 'Bàner de portada'}</span></td>
+                <td><span class="badge ${a.placement === 'bar' ? 'badge-info' : 'badge-warn'}">${a.placement === 'bar' ? 'Barra superior' : 'BÃ ner de portada'}</span></td>
                 <td class="num"><label class="switch" title="Actiu"><input type="checkbox" data-toggle="${esc(a.id)}" ${a.active ? 'checked' : ''} aria-label="Actiu"><span></span></label></td>
               </tr>`).join('')}
             </tbody>
@@ -1009,25 +1044,25 @@
     if (!a) return '<div class="page"><div class="empty">Aquest anunci no existeix. <a href="#/anuncis">Torna als anuncis</a></div></div>';
     const isBar = a.placement === 'bar';
     const links = [['#/botiga', 'Botiga'], ['#/contacte', 'Contacte'], ...draft.services.map((sv) => [`#/servei/${sv.slug}`, `Servei: ${sv.name}`]), ...draft.products.filter((p) => p.status === 'active').map((p) => [`#/producte/${p.slug}`, `Producte: ${p.name} ${p.variant}`])];
-    const fields = isBar ? [['text', 'Text']] : [['title', 'Títol'], ['subtitle', 'Subtítol'], ['cta', 'Text de l\'enllaç']];
+    const fields = isBar ? [['text', 'Text']] : [['title', 'TÃ­tol'], ['subtitle', 'SubtÃ­tol'], ['cta', 'Text de l\'enllaÃ§']];
     return `
       <div class="page page-narrow">
-        <div class="page-head"><h1><a class="back" href="#/anuncis" aria-label="Torna als anuncis">←</a>${isBar ? 'Barra superior' : 'Bàner de portada'}</h1></div>
+        <div class="page-head"><h1><a class="back" href="#/anuncis" aria-label="Torna als anuncis">â†</a>${isBar ? 'Barra superior' : 'BÃ ner de portada'}</h1></div>
         <section class="card">
-          <div class="status-row"><div><h2>Actiu</h2><p class="muted small">Quan desis, es mostrarà a la botiga.</p></div><label class="switch"><input type="checkbox" data-f="active" aria-label="Actiu"><span></span></label></div>
-          <label class="field"><span>On surt</span><select data-f="placement"><option value="bar">Barra superior (totes les pàgines)</option><option value="home">Bàner de portada</option></select></label>
+          <div class="status-row"><div><h2>Actiu</h2><p class="muted small">Quan desis, es mostrarÃ  a la botiga.</p></div><label class="switch"><input type="checkbox" data-f="active" aria-label="Actiu"><span></span></label></div>
+          <label class="field"><span>On surt</span><select data-f="placement"><option value="bar">Barra superior (totes les pÃ gines)</option><option value="home">BÃ ner de portada</option></select></label>
         </section>
         <section class="card">
           <h2>Contingut</h2>
           ${isBar
-            ? '<label class="field"><span>Text</span><input data-f="text" maxlength="200" placeholder="Enviament gratuït a partir de 60 €"><small>Curt: una línia.</small></label>'
-            : `<label class="field"><span>Títol</span><input data-f="title" maxlength="120"></label>
-               <label class="field"><span>Subtítol</span><input data-f="subtitle" maxlength="240"></label>
-               <label class="field"><span>Text de l'enllaç</span><input data-f="cta" maxlength="40" placeholder="Compra ara"></label>`}
-          <label class="field"><span>Enllaç</span>
-            <input data-f="link" list="links" placeholder="#/botiga o https://…">
+            ? '<label class="field"><span>Text</span><input data-f="text" maxlength="200" placeholder="Enviament gratuÃ¯t a partir de 60 â‚¬"><small>Curt: una lÃ­nia.</small></label>'
+            : `<label class="field"><span>TÃ­tol</span><input data-f="title" maxlength="120"></label>
+               <label class="field"><span>SubtÃ­tol</span><input data-f="subtitle" maxlength="240"></label>
+               <label class="field"><span>Text de l'enllaÃ§</span><input data-f="cta" maxlength="40" placeholder="Compra ara"></label>`}
+          <label class="field"><span>EnllaÃ§</span>
+            <input data-f="link" list="links" placeholder="#/botiga o https://â€¦">
             <datalist id="links">${links.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</datalist>
-            <small>Tria una pàgina de la llista o enganxa una adreça.</small>
+            <small>Tria una pÃ gina de la llista o enganxa una adreÃ§a.</small>
           </label>
         </section>
         ${isBar ? '' : `
@@ -1058,7 +1093,7 @@
       return;
     }
     if (id === 'nou') {
-      const a = { id: uid('a'), placement: 'home', active: false, link: '#/botiga', image: '', text: '', title: 'Anunci nou', subtitle: '', cta: 'Més informació', i18n: {} };
+      const a = { id: uid('a'), placement: 'home', active: false, link: '#/botiga', image: '', text: '', title: 'Anunci nou', subtitle: '', cta: 'MÃ©s informaciÃ³', i18n: {} };
       draft.announcements.push(a);
       markDirty();
       location.replace(`#/anuncis/${a.id}`);
@@ -1098,30 +1133,30 @@
     };
     return `
       <div class="page page-narrow">
-        <div class="page-head"><h1>Portada</h1><a class="btn btn-ghost" href="/" target="_blank" rel="noopener">Veure la portada ↗</a></div>
+        <div class="page-head"><h1>Portada</h1><a class="btn btn-ghost" href="/" target="_blank" rel="noopener">Veure la portada â†—</a></div>
 
         <section class="card">
           <div class="card-head"><h2>Imatge principal</h2>${h.heroImage ? '<button type="button" class="btn btn-plain" id="hero-remove">Treu la foto</button>' : ''}</div>
           ${h.heroImage
             ? `<div class="hero-preview"><img src="${esc(h.heroImage)}" alt="Imatge principal"><div><b>${esc(h.heroTitle || DEFAULT_HERO.heroTitle)}</b><span>${esc(h.heroLead || DEFAULT_HERO.heroLead)}</span></div></div>`
-            : '<p class="note">Ara es mostra la il·lustració de la colada. Si puges una foto, ocuparà tota la capçalera i el títol hi anirà a sobre.</p>'}
+            : '<p class="note">Ara es mostra la ilÂ·lustraciÃ³ de la colada. Si puges una foto, ocuparÃ  tota la capÃ§alera i el tÃ­tol hi anirÃ  a sobre.</p>'}
           <div class="drop wide" tabindex="0" role="button" aria-label="${h.heroImage ? 'Canvia la foto' : 'Puja una foto'}">
             <input type="file" accept="image/png,image/jpeg,image/webp" data-hero>
-            <span><b>${h.heroImage ? 'Canvia la foto' : 'Puja una foto'}</b> o arrossega-la aquí</span>
+            <span><b>${h.heroImage ? 'Canvia la foto' : 'Puja una foto'}</b> o arrossega-la aquÃ­</span>
             <span class="small">Foto horitzontal, d'almenys 2.000 px d'ample. Deixa espai a la part de dalt per al text.</span>
           </div>
         </section>
 
         <section class="card">
           <h2>Textos</h2>
-          <label class="field"><span>Títol</span><input data-f="heroTitle" maxlength="120" placeholder="${esc(DEFAULT_HERO.heroTitle)}"><small>Buit = el títol per defecte.</small></label>
-          <label class="field"><span>Subtítol</span><input data-f="heroLead" maxlength="300" placeholder="${esc(DEFAULT_HERO.heroLead)}"></label>
+          <label class="field"><span>TÃ­tol</span><input data-f="heroTitle" maxlength="120" placeholder="${esc(DEFAULT_HERO.heroTitle)}"><small>Buit = el tÃ­tol per defecte.</small></label>
+          <label class="field"><span>SubtÃ­tol</span><input data-f="heroLead" maxlength="300" placeholder="${esc(DEFAULT_HERO.heroLead)}"></label>
           <div class="tabs" data-tabs="h-tr" role="tablist">${LANGS.map(([l, n]) => `<button type="button" role="tab" data-lang="${l}">${n}</button>`).join('')}</div>
           ${LANGS.map(([l]) => `<div data-panel="h-tr" data-lang="${l}" class="col">
-            <label class="field"><span>Títol</span><input data-f="i18n.${l}.heroTitle" maxlength="120"></label>
-            <label class="field"><span>Subtítol</span><input data-f="i18n.${l}.heroLead" maxlength="300"></label>
+            <label class="field"><span>TÃ­tol</span><input data-f="i18n.${l}.heroTitle" maxlength="120"></label>
+            <label class="field"><span>SubtÃ­tol</span><input data-f="i18n.${l}.heroLead" maxlength="300"></label>
           </div>`).join('')}
-          <p class="muted small">Si no hi poses traducció, en aquell idioma es mostra el text per defecte.</p>
+          <p class="muted small">Si no hi poses traducciÃ³, en aquell idioma es mostra el text per defecte.</p>
         </section>
 
         <section class="card card-flush">
@@ -1129,7 +1164,7 @@
           <table class="list">
             <tbody>${draft.categories.map((c) => `
               <tr style="cursor:default">
-                <td><span class="pname">${catThumb(c)}<span>${esc(c.name)}${c.image ? '' : '<small>Imatge automàtica</small>'}</span></span></td>
+                <td><span class="pname">${catThumb(c)}<span>${esc(c.name)}${c.image ? '' : '<small>Imatge automÃ tica</small>'}</span></span></td>
                 <td class="num">
                   <label class="btn btn-ghost">${c.image ? 'Canvia' : 'Puja una imatge'}<input type="file" accept="image/png,image/jpeg,image/webp" data-cat="${esc(c.id)}" hidden></label>
                   ${c.image ? `<button type="button" class="btn btn-plain" data-cat-remove="${esc(c.id)}">Treu</button>` : ''}
@@ -1138,7 +1173,7 @@
             </tbody>
           </table>
         </section>
-        <p class="muted small">El bloc "Kit d'iniciació" de la portada només surt si hi ha un producte amb la referència interna <b>kit-inici</b>; si no, s'hi mostra "Peces a mida".</p>
+        <p class="muted small">El bloc "Kit d'iniciaciÃ³" de la portada nomÃ©s surt si hi ha un producte amb la referÃ¨ncia interna <b>kit-inici</b>; si no, s'hi mostra "Peces a mida".</p>
       </div>`;
   };
 
@@ -1168,16 +1203,16 @@
 
   // ----- Comandes -----
   const PAID_HELP = {
-    transfer: 'Quan rebis la transferència, marca-la com a pagada: es descomptarà l\'estoc i passarà a "Per preparar".',
+    transfer: 'Quan rebis la transferÃ¨ncia, marca-la com a pagada: es descomptarÃ  l\'estoc i passarÃ  a "Per preparar".',
     card: 'El client encara no ha completat el pagament amb targeta.',
   };
   const SHIP_NAMES = { home: 'Domicili', express: 'Express 24 h', pickup: 'Recollida al taller' };
-  const isOpen = (o) => o.status === 'pagada'; // només es prepara el que està pagat
+  const isOpen = (o) => o.status === 'pagada'; // nomÃ©s es prepara el que estÃ  pagat
   const isPickup = (o) => o.delivery?.method === 'pickup';
   const isCarrier = (o) => o.delivery?.method === 'carrier'; // transportista triat pel client (Packlink)
-  const isFlat = (o) => !!o.delivery?.flat; // estàndard o ràpid amb preu propi
+  const isFlat = (o) => !!o.delivery?.flat; // estÃ ndard o rÃ pid amb preu propi
   const shipOf = (o) => (isCarrier(o) ? (o.delivery.name || 'Transportista')
-    : isFlat(o) ? (o.delivery.method === 'express' ? 'Ràpid' : 'Estàndard') : SHIP_NAMES[o.delivery?.method] || 'Domicili');
+    : isFlat(o) ? (o.delivery.method === 'express' ? 'RÃ pid' : 'EstÃ ndard') : SHIP_NAMES[o.delivery?.method] || 'Domicili');
   const needsReview = (o) => !!o.delivery?.oversize;
   const toPrepare = () => orders.filter((o) => isOpen(o) && !isPickup(o));
   const toCollect = () => orders.filter((o) => isOpen(o) && isPickup(o));
@@ -1185,12 +1220,12 @@
   function shipCell(o) {
     if (isPickup(o)) return '<span class="badge badge-info">Recollida al taller</span>';
     const name = esc(shipOf(o));
-    if (o.label) return `${name}<br><span class="small muted">${o.label.provider === 'prova' ? 'Etiqueta de prova' : esc(o.label.carrier)} · ${esc(o.label.tracking)}</span>`;
-    if (needsReview(o)) return `${name}<br><span class="badge badge-warn">Revisar: voluminós</span>`;
+    if (o.label) return `${name}<br><span class="small muted">${o.label.provider === 'prova' ? 'Etiqueta de prova' : esc(o.label.carrier)} Â· ${esc(o.label.tracking)}</span>`;
+    if (needsReview(o)) return `${name}<br><span class="badge badge-warn">Revisar: voluminÃ³s</span>`;
     return `${name}<br><span class="badge">Sense etiqueta</span>`;
   }
 
-  // Obre l'etiqueta (PDF o pàgina d'impressió) en una pestanya nova.
+  // Obre l'etiqueta (PDF o pÃ gina d'impressiÃ³) en una pestanya nova.
   async function printLabels(numbers) {
     const win = window.open('', '_blank'); // s'obre ara per evitar el bloquejador de finestres
     try {
@@ -1207,7 +1242,7 @@
       render();
     } catch (err) { handle(err); }
   }
-  // Avisa el client per correu (només el primer cop de cada tipus). Si el correu no està connectat, no fa res.
+  // Avisa el client per correu (nomÃ©s el primer cop de cada tipus). Si el correu no estÃ  connectat, no fa res.
   async function tellCustomer(numbers, kind) {
     if (!BE.email) return 0;
     let sent = 0;
@@ -1246,18 +1281,18 @@
   }
   const statusSelect = (o) => `<select data-order-status="${esc(o.number)}" aria-label="Estat de ${esc(o.number)}">${Object.entries(ORDER_STATUS).map(([k, [l]]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 
-  // Seguiment posat a mà: per quan l'envies amb un altre transportista (Correos, GLS, SEUR…).
+  // Seguiment posat a mÃ : per quan l'envies amb un altre transportista (Correos, GLS, SEURâ€¦).
   const trackingForm = (o) => {
     const l = o.label?.provider === 'manual' ? o.label : {};
     return `
       <form class="track-admin" data-track="${esc(o.number)}" autocomplete="off">
         <h3>Has enviat el paquet pel teu compte?</h3>
-        <p class="muted small">Posa el transportista i el número de seguiment: el client el veurà a la pàgina «Segueix la teva comanda».</p>
+        <p class="muted small">Posa el transportista i el nÃºmero de seguiment: el client el veurÃ  a la pÃ gina Â«Segueix la teva comandaÂ».</p>
         <div class="row">
-          <label class="field"><span>Transportista</span><input name="carrier" maxlength="40" placeholder="Correos, GLS, SEUR…" value="${esc(l.carrier || '')}"></label>
-          <label class="field"><span>Número de seguiment</span><input name="tracking" maxlength="60" required value="${esc(l.tracking || '')}"></label>
+          <label class="field"><span>Transportista</span><input name="carrier" maxlength="40" placeholder="Correos, GLS, SEURâ€¦" value="${esc(l.carrier || '')}"></label>
+          <label class="field"><span>NÃºmero de seguiment</span><input name="tracking" maxlength="60" required value="${esc(l.tracking || '')}"></label>
         </div>
-        <label class="field"><span>Enllaç de seguiment (opcional)</span><input name="url" type="url" placeholder="https://…" value="${esc(l.trackingUrl || '')}"><small>Si el transportista et dona un enllaç directe, enganxa'l aquí perquè el client el pugui obrir.</small></label>
+        <label class="field"><span>EnllaÃ§ de seguiment (opcional)</span><input name="url" type="url" placeholder="https://â€¦" value="${esc(l.trackingUrl || '')}"><small>Si el transportista et dona un enllaÃ§ directe, enganxa'l aquÃ­ perquÃ¨ el client el pugui obrir.</small></label>
         <div class="row" style="gap:8px;justify-content:flex-start">
           <button type="submit" class="btn btn-ghost" data-ship="0">Desa el seguiment</button>
           ${o.status === 'pagada' || o.status === 'nova' ? '<button type="submit" class="btn" data-ship="1">Desa i marca com a enviada</button>' : ''}
@@ -1272,17 +1307,17 @@
       const c = o.customer;
       return `
         <div class="page">
-          <div class="page-head"><h1><a class="back" href="#/comandes" aria-label="Torna a les comandes">←</a>${esc(o.number)} <span class="badge ${ORDER_STATUS[o.status]?.[1] || ''}">${ORDER_STATUS[o.status]?.[0] || ''}</span></h1><span class="muted">${fmtDate(o.date)}</span><button type="button" class="btn btn-ghost" data-slip="${esc(o.number)}">Imprimeix l'albarà</button></div>
+          <div class="page-head"><h1><a class="back" href="#/comandes" aria-label="Torna a les comandes">â†</a>${esc(o.number)} <span class="badge ${ORDER_STATUS[o.status]?.[1] || ''}">${ORDER_STATUS[o.status]?.[0] || ''}</span></h1><span class="muted">${fmtDate(o.date)}</span><button type="button" class="btn btn-ghost" data-slip="${esc(o.number)}">Imprimeix l'albarÃ </button></div>
           <div class="grid-2">
             <div class="col">
               <section class="card">
                 <h2>Productes</h2>
-                <div class="lines">${o.lines.map((l) => `<div><span>${esc(l.name)} <span class="muted">${esc(l.variant)}</span><br><span class="muted small">${esc(l.sku)}</span></span><span class="muted">${l.qty} × ${eur(l.unit)}</span><b>${eur(l.total)}</b></div>`).join('')}</div>
+                <div class="lines">${o.lines.map((l) => `<div><span>${esc(l.name)} <span class="muted">${esc(l.variant)}</span><br><span class="muted small">${esc(l.sku)}</span></span><span class="muted">${l.qty} Ã— ${eur(l.unit)}</span><b>${eur(l.total)}</b></div>`).join('')}</div>
                 <div class="totals">
                   <div><span>Subtotal</span><span>${eur(o.subtotal)}</span></div>
-                  <div><span>Enviament</span><span>${o.shipping ? eur(o.shipping) : 'Gratuït'}</span></div>
+                  <div><span>Enviament</span><span>${o.shipping ? eur(o.shipping) : 'GratuÃ¯t'}</span></div>
                   <div class="total"><span>Total</span><span>${eur(o.total)}</span></div>
-                  <div class="muted small"><span>IVA inclòs</span><span>${eur(o.vat)}</span></div>
+                  <div class="muted small"><span>IVA inclÃ²s</span><span>${eur(o.vat)}</span></div>
                 </div>
               </section>
             </div>
@@ -1290,42 +1325,42 @@
               <section class="card">
                 <h2>Estat</h2>
                 ${statusSelect(o).replace('<select', '<select class="inline-input"')}
-                <p class="muted small">Pagament: ${esc({ card: 'Targeta (Stripe)', bizum: 'Bizum', transfer: 'Transferència' }[o.method] || o.method)}${o.payment?.paidAt ? ` · cobrat el ${fmtDate(o.payment.paidAt)}` : ''}${o.payment?.paymentIntent ? ` · <a href="https://dashboard.stripe.com/payments/${esc(o.payment.paymentIntent)}" target="_blank" rel="noopener">veure a Stripe</a>` : ''}</p>
+                <p class="muted small">Pagament: ${esc({ card: 'Targeta (Stripe)', bizum: 'Bizum', transfer: 'TransferÃ¨ncia' }[o.method] || o.method)}${o.payment?.paidAt ? ` Â· cobrat el ${fmtDate(o.payment.paidAt)}` : ''}${o.payment?.paymentIntent ? ` Â· <a href="https://dashboard.stripe.com/payments/${esc(o.payment.paymentIntent)}" target="_blank" rel="noopener">veure a Stripe</a>` : ''}</p>
                 ${o.status === 'nova' ? `<p class="muted small">${o.method === 'transfer' ? PAID_HELP.transfer : PAID_HELP.card}</p><button type="button" class="btn" data-paid="${esc(o.number)}">Marca com a pagada</button>` : ''}
-                ${o.invoiceNumber ? `<p class="muted small">Factura <b>${esc(o.invoiceNumber)}</b> · <a href="/#/factura?n=${encodeURIComponent(o.number)}&k=${encodeURIComponent(o.invoiceToken || '')}" target="_blank" rel="noopener">Veure-la o descarregar-la</a>${o.creditNumber ? ` · Rectificativa <b>${esc(o.creditNumber)}</b> · <a href="/#/factura?n=${encodeURIComponent(o.number)}&k=${encodeURIComponent(o.invoiceToken || '')}&tipus=r" target="_blank" rel="noopener">Veure-la</a>` : ''}</p>` : ''}
-                ${o.emailLog && Object.keys(o.emailLog).length ? `<p class="muted small">Correus enviats al client: ${Object.entries(o.emailLog).map(([k, v]) => `${({ paid: 'confirmació', shipped: 'enviament', delivered: 'lliurament', cancelled: 'cancel·lació' }[k] || esc(k))} (${fmtDate(v)})`).join(', ')}.</p>` : ''}
-                ${o.status === 'cancel·lada' ? `<p class="muted small">Cancel·lada${o.cancelledAt ? ` el ${fmtDate(o.cancelledAt)}` : ''}${o.cancelBy ? ` pel ${esc(o.cancelBy)}` : ''}.${o.refund?.amount ? ` Reemborsats ${eur(o.refund.amount)} al client.` : ''}${o.refund?.manual ? ' <b>Cal tornar els diners al client a mà</b> (no es va pagar amb targeta).' : ''}</p>` : ''}
-                ${['nova', 'pagada'].includes(o.status) ? `<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><p class="muted small">${o.status === 'nova' ? 'Encara no està pagada: es cancel·la sense cap cost.' : o.method === 'card' && o.payment?.paymentIntent ? 'Reemborsa tot l\'import al client a Stripe i torna l\'estoc.' : 'No es va cobrar amb targeta: hauràs de tornar els diners a mà. L\'estoc es retorna.'}${o.label ? ' <b>Ja té etiqueta: avisa el transportista si ja l\'havies creat.</b>' : ''}</p><button type="button" class="btn btn-ghost" data-cancel-order="${esc(o.number)}">Cancel·la la comanda</button>` : ''}
+                ${o.invoiceNumber ? `<p class="muted small">Factura <b>${esc(o.invoiceNumber)}</b> Â· <a href="/#/factura?n=${encodeURIComponent(o.number)}&k=${encodeURIComponent(o.invoiceToken || '')}" target="_blank" rel="noopener">Veure-la o descarregar-la</a>${o.creditNumber ? ` Â· Rectificativa <b>${esc(o.creditNumber)}</b> Â· <a href="/#/factura?n=${encodeURIComponent(o.number)}&k=${encodeURIComponent(o.invoiceToken || '')}&tipus=r" target="_blank" rel="noopener">Veure-la</a>` : ''}</p>` : ''}
+                ${o.emailLog && Object.keys(o.emailLog).length ? `<p class="muted small">Correus enviats al client: ${Object.entries(o.emailLog).map(([k, v]) => `${({ paid: 'confirmaciÃ³', shipped: 'enviament', delivered: 'lliurament', cancelled: 'cancelÂ·laciÃ³' }[k] || esc(k))} (${fmtDate(v)})`).join(', ')}.</p>` : ''}
+                ${o.status === 'cancelÂ·lada' ? `<p class="muted small">CancelÂ·lada${o.cancelledAt ? ` el ${fmtDate(o.cancelledAt)}` : ''}${o.cancelBy ? ` pel ${esc(o.cancelBy)}` : ''}.${o.refund?.amount ? ` Reemborsats ${eur(o.refund.amount)} al client.` : ''}${o.refund?.manual ? ' <b>Cal tornar els diners al client a mÃ </b> (no es va pagar amb targeta).' : ''}</p>` : ''}
+                ${['nova', 'pagada'].includes(o.status) ? `<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><p class="muted small">${o.status === 'nova' ? 'Encara no estÃ  pagada: es cancelÂ·la sense cap cost.' : o.method === 'card' && o.payment?.paymentIntent ? 'Reemborsa tot l\'import al client a Stripe i torna l\'estoc.' : 'No es va cobrar amb targeta: haurÃ s de tornar els diners a mÃ . L\'estoc es retorna.'}${o.label ? ' <b>Ja tÃ© etiqueta: avisa el transportista si ja l\'havies creat.</b>' : ''}</p><button type="button" class="btn btn-ghost" data-cancel-order="${esc(o.number)}">CancelÂ·la la comanda</button>` : ''}
               </section>
               <section class="card">
                 <h2>Enviament</h2>
                 <dl class="meta">
-                  <div><dt>Opció</dt><dd>${esc(shipOf(o))}${o.delivery?.kg ? ` · ${o.delivery.kg} kg` : ''}</dd></div>
+                  <div><dt>OpciÃ³</dt><dd>${esc(shipOf(o))}${o.delivery?.kg ? ` Â· ${o.delivery.kg} kg` : ''}</dd></div>
                   ${o.label ? `<div><dt>Seguiment</dt><dd>${/^https:\/\//.test(o.label.trackingUrl || '') ? `<a href="${esc(o.label.trackingUrl)}" target="_blank" rel="noopener">${esc(o.label.tracking)}</a>` : esc(o.label.tracking)}${o.label.provider === 'prova' ? ' <span class="badge">Prova</span>' : ''}</dd></div>` : ''}
                   ${o.carrierStatus ? `<div><dt>Transportista</dt><dd>${esc(o.carrierStatus)}</dd></div>` : ''}
                 </dl>
-                ${o.delivery?.carrierCost != null ? `<dl class="meta"><div><dt>Ha pagat el client</dt><dd>${o.shipping ? eur(o.shipping) : 'Res'}${o.delivery.free ? ' <span class="badge badge-ok">Enviament gratuït</span>' : ''}</dd></div><div><dt>Et cobra el transportista</dt><dd>${eur(o.delivery.carrierCost)} <span class="muted small">amb IVA</span></dd></div><div><dt>Diferència</dt><dd class="${o.shipping - o.delivery.carrierCost < 0 ? 'low' : ''}">${eur(o.shipping - o.delivery.carrierCost)}</dd></div></dl>` : ''}
-                ${o.labelError ? `<p class="small low">Error en crear l'etiqueta automàtica: ${esc(o.labelError)}</p>` : ''}
-                ${o.delivery?.pickupPoint ? `<div class="notice"><p class="small"><b>Recollida en punt: el client ha triat aquest punt.</b></p><p class="small">${esc(o.delivery.pickupPoint.name)}<br>${esc(o.delivery.pickupPoint.address)}<br>${esc(o.delivery.pickupPoint.zip)} ${esc(o.delivery.pickupPoint.city)}<br><span class="muted">Codi del punt: ${esc(o.delivery.pickupPoint.id)}</span></p><p class="muted small">A Packlink PRO, crea l'enviament amb el mateix servei i tria aquest punt com a destinació.</p></div>` : ''}
-                ${isCarrier(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${esc(o.delivery.carrier || '')}${o.delivery.service ? ` · ${esc(o.delivery.service)}` : ''}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p>
-                  <p class="muted small">Crea l'enviament a Packlink PRO amb aquest transportista${o.delivery.packages?.[0] ? ` (${o.delivery.packages.length > 1 ? `${o.delivery.packages.length} paquets: ` : 'paquet de '}${o.delivery.packages.map((p) => `${esc(p.length)} × ${esc(p.width)} × ${esc(p.height)} cm, ${esc(p.weight)} kg`).join(' + ')})` : ''} i després desa aquí el número de seguiment.</p>${/inpost/i.test(`${o.delivery.carrier || ''} ${o.delivery.service || o.delivery.name || o.delivery.label || ''}`) ? '<p class="muted small"><b>InPost:</b> el paquet el deixes tu en una taquilla o punt InPost (a Packlink PRO tries quin i, a la taquilla, escanejes el codi de l\'etiqueta).</p>' : ''}</div>` : ''}
-                ${isFlat(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${o.delivery.method === 'express' ? 'enviament ràpid' : 'enviament estàndard'}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p><p class="muted small">${o.delivery.method === 'express' ? 'Envia-la avui mateix amb un servei de 24 h.' : 'Envia-la amb el servei que prefereixis.'} Crea l'enviament a Packlink PRO i després desa aquí el número de seguiment.</p></div>` : ''}
+                ${o.delivery?.carrierCost != null ? `<dl class="meta"><div><dt>Ha pagat el client</dt><dd>${o.shipping ? eur(o.shipping) : 'Res'}${o.delivery.free ? ' <span class="badge badge-ok">Enviament gratuÃ¯t</span>' : ''}</dd></div><div><dt>Et cobra el transportista</dt><dd>${eur(o.delivery.carrierCost)} <span class="muted small">amb IVA</span></dd></div><div><dt>DiferÃ¨ncia</dt><dd class="${o.shipping - o.delivery.carrierCost < 0 ? 'low' : ''}">${eur(o.shipping - o.delivery.carrierCost)}</dd></div></dl>` : ''}
+                ${o.labelError ? `<p class="small low">Error en crear l'etiqueta automÃ tica: ${esc(o.labelError)}</p>` : ''}
+                ${o.delivery?.pickupPoint ? `<div class="notice"><p class="small"><b>Recollida en punt: el client ha triat aquest punt.</b></p><p class="small">${esc(o.delivery.pickupPoint.name)}<br>${esc(o.delivery.pickupPoint.address)}<br>${esc(o.delivery.pickupPoint.zip)} ${esc(o.delivery.pickupPoint.city)}<br><span class="muted">Codi del punt: ${esc(o.delivery.pickupPoint.id)}</span></p><p class="muted small">A Packlink PRO, crea l'enviament amb el mateix servei i tria aquest punt com a destinaciÃ³.</p></div>` : ''}
+                ${isCarrier(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${esc(o.delivery.carrier || '')}${o.delivery.service ? ` Â· ${esc(o.delivery.service)}` : ''}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p>
+                  <p class="muted small">Crea l'enviament a Packlink PRO amb aquest transportista${o.delivery.packages?.[0] ? ` (${o.delivery.packages.length > 1 ? `${o.delivery.packages.length} paquets: ` : 'paquet de '}${o.delivery.packages.map((p) => `${esc(p.length)} Ã— ${esc(p.width)} Ã— ${esc(p.height)} cm, ${esc(p.weight)} kg`).join(' + ')})` : ''} i desprÃ©s desa aquÃ­ el nÃºmero de seguiment.</p>${/inpost/i.test(`${o.delivery.carrier || ''} ${o.delivery.service || o.delivery.name || o.delivery.label || ''}`) ? '<p class="muted small"><b>InPost:</b> el paquet el deixes tu en una taquilla o punt InPost (a Packlink PRO tries quin i, a la taquilla, escanejes el codi de l\'etiqueta).</p>' : ''}</div>` : ''}
+                ${isFlat(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${o.delivery.method === 'express' ? 'enviament rÃ pid' : 'enviament estÃ ndard'}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p><p class="muted small">${o.delivery.method === 'express' ? 'Envia-la avui mateix amb un servei de 24 h.' : 'Envia-la amb el servei que prefereixis.'} Crea l'enviament a Packlink PRO i desprÃ©s desa aquÃ­ el nÃºmero de seguiment.</p></div>` : ''}
                 ${isPickup(o)
                   ? '<p class="muted small">El client la recull al taller: no cal etiqueta. Avisa\'l quan estigui a punt i marca-la com a lliurada.</p>'
                   : isCarrier(o) || (isFlat(o) && !BE.sendcloud) ? ''
                   : o.label
                     ? `<button type="button" class="btn btn-ghost" data-print="${esc(o.number)}">Imprimeix l'etiqueta</button>`
-                    : `${needsReview(o) ? '<p class="muted small">Producte voluminós: comprova la caixa abans de crear l\'etiqueta.</p>' : ''}<button type="button" class="btn" data-label="${esc(o.number)}">Crea l'etiqueta</button>`}
-                ${!isPickup(o) && o.status !== 'cancel·lada' && (!o.label || o.label.provider !== 'sendcloud') ? trackingForm(o) : ''}
+                    : `${needsReview(o) ? '<p class="muted small">Producte voluminÃ³s: comprova la caixa abans de crear l\'etiqueta.</p>' : ''}<button type="button" class="btn" data-label="${esc(o.number)}">Crea l'etiqueta</button>`}
+                ${!isPickup(o) && o.status !== 'cancelÂ·lada' && (!o.label || o.label.provider !== 'sendcloud') ? trackingForm(o) : ''}
               </section>
               <section class="card">
                 <h2>Client</h2>
                 <dl class="meta">
                   <div><dt>Nom</dt><dd>${esc(c.name)}</dd></div>
                   <div><dt>Correu</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd></div>
-                  ${c.phone ? `<div><dt>Telèfon</dt><dd>${esc(c.phone)}</dd></div>` : ''}
+                  ${c.phone ? `<div><dt>TelÃ¨fon</dt><dd>${esc(c.phone)}</dd></div>` : ''}
                   ${c.nif ? `<div><dt>NIF</dt><dd>${esc(c.nif)}</dd></div>` : ''}
-                  <div><dt>Adreça d'enviament</dt><dd>${esc(c.address)}<br>${esc(c.zip)} ${esc(c.city)}<br>${esc(c.country)}</dd></div>
+                  <div><dt>AdreÃ§a d'enviament</dt><dd>${esc(c.address)}<br>${esc(c.zip)} ${esc(c.city)}<br>${esc(c.country)}</dd></div>
                 </dl>
               </section>
             </div>
@@ -1345,7 +1380,7 @@
         <div class="page-head"><h1>Comandes</h1>${orders.length ? '<button type="button" class="btn btn-ghost" id="orders-csv">Descarrega-les (Excel)</button>' : ''}</div>
         ${!oq && ui.orderFilter === 'preparar' && prep.length ? `
         <div class="card prep-bar">
-          <div><h2>Per preparar avui: ${prep.length}</h2><p class="muted small">1. Crea les etiquetes · 2. Imprimeix-les i enganxa-les · 3. Quan surtin del taller, marca-les com a enviades.</p></div>
+          <div><h2>Per preparar avui: ${prep.length}</h2><p class="muted small">1. Crea les etiquetes Â· 2. Imprimeix-les i enganxa-les Â· 3. Quan surtin del taller, marca-les com a enviades.</p></div>
           <div class="prep-actions">
             <button class="btn btn-ghost" data-bulk="label" ${missing.length ? '' : 'disabled'}>Crea les etiquetes (${missing.length})</button>
             <button class="btn btn-ghost" data-bulk="print" ${labelled.length ? '' : 'disabled'}>Imprimeix-les totes (${labelled.length})</button>
@@ -1353,7 +1388,7 @@
           </div>
         </div>` : ''}
         <div class="card card-flush">
-          <div class="toolbar"><input type="search" id="oq" placeholder="Cerca per número, client, correu, producte o seguiment" value="${esc(ui.orderQuery)}"></div>
+          <div class="toolbar"><input type="search" id="oq" placeholder="Cerca per nÃºmero, client, correu, producte o seguiment" value="${esc(ui.orderQuery)}"></div>
           <div class="toolbar" ${oq ? 'hidden' : ''}><div class="filters">
             <button data-ofilter="preparar" class="${ui.orderFilter === 'preparar' ? 'is-on' : ''}">Per preparar${prep.length ? ` (${prep.length})` : ''}</button>
             <button data-ofilter="nova" class="${ui.orderFilter === 'nova' ? 'is-on' : ''}">Pendents de pagament${orders.filter((o) => o.status === 'nova').length ? ` (${orders.filter((o) => o.status === 'nova').length})` : ''}</button>
@@ -1366,24 +1401,24 @@
       </div>`;
   };
 
-  // Resum dels enviaments amb transportista dels últims 30 dies: què han pagat els clients i què cobra el transportista.
+  // Resum dels enviaments amb transportista dels Ãºltims 30 dies: quÃ¨ han pagat els clients i quÃ¨ cobra el transportista.
   function shippingCosts() {
     const since = Date.now() - 30 * DAY_MS;
-    const list = orders.filter((o) => o.delivery?.carrierCost != null && !['nova', 'cancel·lada'].includes(o.status) && new Date(o.date).getTime() >= since);
+    const list = orders.filter((o) => o.delivery?.carrierCost != null && !['nova', 'cancelÂ·lada'].includes(o.status) && new Date(o.date).getTime() >= since);
     if (!list.length) return '';
     const by = {};
     list.forEach((o) => { const k = o.delivery.carrier || 'Altres'; const r = by[k] || (by[k] = { n: 0, paid: 0, cost: 0, free: 0 }); r.n += 1; r.paid += o.shipping || 0; r.cost += Number(o.delivery.carrierCost) || 0; if (o.delivery.free) r.free += 1; });
     const sum = (f) => Object.values(by).reduce((s, r) => s + r[f], 0);
     const diff = sum('paid') - sum('cost');
     return `<div class="card card-flush">
-      <div class="toolbar"><h2 style="flex:1">Costos d'enviament (30 dies)</h2><span class="muted small">Només les comandes amb transportista triat pel client</span></div>
+      <div class="toolbar"><h2 style="flex:1">Costos d'enviament (30 dies)</h2><span class="muted small">NomÃ©s les comandes amb transportista triat pel client</span></div>
       <div class="kpis" style="padding:12px 16px">
         <div class="kpi"><span>Enviaments</span><b>${list.length}</b></div>
         <div class="kpi"><span>Han pagat els clients</span><b>${eur(sum('paid'))}</b></div>
         <div class="kpi"><span>Cobren els transportistes</span><b>${eur(sum('cost'))}</b></div>
-        <div class="kpi"><span>Diferència</span><b class="${diff < 0 ? 'low' : ''}">${eur(diff)}</b></div>
+        <div class="kpi"><span>DiferÃ¨ncia</span><b class="${diff < 0 ? 'low' : ''}">${eur(diff)}</b></div>
       </div>
-      <table class="list"><thead><tr><th>Transportista</th><th class="num">Enviaments</th><th class="num">Gratuïts</th><th class="num">Clients</th><th class="num">Transportista</th></tr></thead>
+      <table class="list"><thead><tr><th>Transportista</th><th class="num">Enviaments</th><th class="num">GratuÃ¯ts</th><th class="num">Clients</th><th class="num">Transportista</th></tr></thead>
       <tbody>${Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([k, r]) => `<tr style="cursor:default"><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${r.free}</td><td class="num">${eur(r.paid)}</td><td class="num">${eur(r.cost)}</td></tr>`).join('')}</tbody></table>
     </div>`;
   }
@@ -1398,12 +1433,12 @@
     } catch (err) { handle(err); render(); }
   }
   const bindRows = () => $$('tr[data-href]').forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a, select, label')) location.hash = tr.dataset.href; }));
-  // Còpia en un fitxer que s'obre amb Excel (separat per punts i coma).
+  // CÃ²pia en un fitxer que s'obre amb Excel (separat per punts i coma).
   const csvNum = (n) => (Number(n) || 0).toFixed(2).replace('.', ',');
   function downloadCsv(name, head, rows) {
     const cell = (v) => {
       let s = String(v ?? '');
-      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // que Excel no ho llegeixi com a fórmula
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // que Excel no ho llegeixi com a fÃ³rmula
       return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const csv = `\ufeff${[head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n')}`;
@@ -1413,27 +1448,27 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  // Albarà per posar dins la caixa (sense preus).
+  // AlbarÃ  per posar dins la caixa (sense preus).
   function printSlip(o) {
     const win = window.open('', '_blank');
     if (!win) return toast('El navegador ha bloquejat la finestra. Permet les finestres emergents.', true);
     const c = o.customer;
     const co = draft.config.company || {};
-    win.document.write(`<!doctype html><meta charset="utf-8"><title>Albarà ${esc(o.number)}</title>
+    win.document.write(`<!doctype html><meta charset="utf-8"><title>AlbarÃ  ${esc(o.number)}</title>
       <style>body{font:14px/1.45 Arial,sans-serif;margin:18mm;color:#000}h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:8mm}th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #ccc}.r{text-align:right}.two{display:flex;justify-content:space-between;gap:10mm;margin-top:8mm}</style>
-      <h1>Albarà · ${esc(o.number)}</h1><div>${fmtDate(o.date)}</div>
+      <h1>AlbarÃ  Â· ${esc(o.number)}</h1><div>${fmtDate(o.date)}</div>
       <div class="two"><div><b>Remitent</b><br>${esc(co.name || 'Fundicat')}<br>${esc(co.address || '')}<br>${esc(co.phone || '')}</div>
       <div><b>Destinatari</b><br>${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.zip)} ${esc(c.city)}<br>${esc(c.country)}${c.phone ? `<br>${esc(c.phone)}` : ''}</div></div>
-      <table><tr><th>Referència</th><th>Producte</th><th class="r">Unitats</th></tr>${(o.lines || []).map((l) => `<tr><td>${esc(l.sku || '')}</td><td>${esc(l.name)} ${esc(l.variant || '')}</td><td class="r">${l.qty}</td></tr>`).join('')}</table>`);
+      <table><tr><th>ReferÃ¨ncia</th><th>Producte</th><th class="r">Unitats</th></tr>${(o.lines || []).map((l) => `<tr><td>${esc(l.sku || '')}</td><td>${esc(l.name)} ${esc(l.variant || '')}</td><td class="r">${l.qty}</td></tr>`).join('')}</table>`);
     win.document.close();
     win.focus();
     setTimeout(() => win.print(), 250);
   }
   function downloadOrdersCsv() {
-    downloadCsv('comandes', ['Comanda', 'Data', 'Estat', 'Pagament', 'Client', 'Correu', 'Telèfon', 'NIF', 'Adreça', 'CP', 'Població', 'País', 'Enviament', 'Productes', 'Subtotal', 'Enviament €', 'Total', 'IVA inclòs', 'Seguiment'], orders.map((o) => [
-      o.number, new Date(o.date).toLocaleString('ca-ES'), ORDER_STATUS[o.status]?.[0] || o.status, { card: 'Targeta', transfer: 'Transferència' }[o.method] || o.method,
+    downloadCsv('comandes', ['Comanda', 'Data', 'Estat', 'Pagament', 'Client', 'Correu', 'TelÃ¨fon', 'NIF', 'AdreÃ§a', 'CP', 'PoblaciÃ³', 'PaÃ­s', 'Enviament', 'Productes', 'Subtotal', 'Enviament â‚¬', 'Total', 'IVA inclÃ²s', 'Seguiment'], orders.map((o) => [
+      o.number, new Date(o.date).toLocaleString('ca-ES'), ORDER_STATUS[o.status]?.[0] || o.status, { card: 'Targeta', transfer: 'TransferÃ¨ncia' }[o.method] || o.method,
       o.customer?.name, o.customer?.email, o.customer?.phone, o.customer?.nif, o.customer?.address, o.customer?.zip, o.customer?.city, o.customer?.country,
-      (o.delivery?.method ? shipOf(o) : ''), (o.lines || []).map((l) => `${l.qty} × ${l.name} ${l.variant || ''}`.trim()).join(' | '),
+      (o.delivery?.method ? shipOf(o) : ''), (o.lines || []).map((l) => `${l.qty} Ã— ${l.name} ${l.variant || ''}`.trim()).join(' | '),
       csvNum(o.subtotal), csvNum(o.shipping), csvNum(o.total), csvNum(o.vat), o.label?.tracking || '',
     ]));
   }
@@ -1460,20 +1495,20 @@
       try {
         const o = await BE.markPaid(b.dataset.paid);
         orders = orders.map((x) => (x.number === o.number ? o : x));
-        toast(`${o.number}: pagada. Ja és a "Per preparar".`);
+        toast(`${o.number}: pagada. Ja Ã©s a "Per preparar".`);
         render();
       } catch (err) { handle(err); b.disabled = false; }
     }));
     $$('[data-cancel-order]').forEach((b) => b.addEventListener('click', async () => {
       const n = b.dataset.cancelOrder;
-      if (!confirm(`Cancel·lar la comanda ${n}? Si ja estava cobrada amb targeta, es reemborsarà tot l'import al client. No es pot desfer.`)) return;
-      b.disabled = true; b.textContent = 'Cancel·lant…';
+      if (!confirm(`CancelÂ·lar la comanda ${n}? Si ja estava cobrada amb targeta, es reemborsarÃ  tot l'import al client. No es pot desfer.`)) return;
+      b.disabled = true; b.textContent = 'CancelÂ·lantâ€¦';
       try {
         const r = await BE.cancelOrder(n);
         orders = r.orders;
-        toast(r.manual ? `${n}: cancel·lada. Recorda tornar els diners al client.` : r.refunded ? `${n}: cancel·lada i reemborsats ${eur(r.refunded)}.` : `${n}: cancel·lada.`);
+        toast(r.manual ? `${n}: cancelÂ·lada. Recorda tornar els diners al client.` : r.refunded ? `${n}: cancelÂ·lada i reemborsats ${eur(r.refunded)}.` : `${n}: cancelÂ·lada.`);
         render();
-      } catch (err) { handle(err); b.disabled = false; b.textContent = 'Cancel·la la comanda'; }
+      } catch (err) { handle(err); b.disabled = false; b.textContent = 'CancelÂ·la la comanda'; }
     }));
     $$('[data-ofilter]').forEach((b) => b.addEventListener('click', () => { ui.orderFilter = b.dataset.ofilter; render(); }));
     $$('[data-label]').forEach((b) => b.addEventListener('click', () => { b.disabled = true; createLabels([b.dataset.label]); }));
@@ -1500,7 +1535,7 @@
   };
 
   // ----- Seguiment dels paquets -----
-  // Dates previstes amb els dies d'entrega de Configuració (dies laborables, sense festius).
+  // Dates previstes amb els dies d'entrega de ConfiguraciÃ³ (dies laborables, sense festius).
   const DAY_MS = 86400000;
   const dayLabel = (d) => d.toLocaleDateString('ca-ES', { weekday: 'short', day: 'numeric', month: 'short' });
   const daysAgo = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS));
@@ -1514,7 +1549,7 @@
   }
   const trackCell = (o) => {
     const l = o.label;
-    if (!l || !l.tracking) return '<span class="muted small">Sense número</span>';
+    if (!l || !l.tracking) return '<span class="muted small">Sense nÃºmero</span>';
     const link = /^https:\/\//.test(l.trackingUrl || '') ? `<a href="${esc(l.trackingUrl)}" target="_blank" rel="noopener">${esc(l.tracking)}</a>` : esc(l.tracking);
     return `${l.provider === 'prova' ? '<span class="badge">Prova</span> ' : ''}${l.carrier && l.provider !== 'prova' ? `${esc(l.carrier)}<br>` : ''}<span class="small">${link}</span>`;
   };
@@ -1530,27 +1565,27 @@
       <div class="page">
         <div class="page-head"><h1>Enviaments</h1></div>
         <div class="kpis">
-          <div class="kpi"><span>En camí</span><b>${sent.length}</b></div>
+          <div class="kpi"><span>En camÃ­</span><b>${sent.length}</b></div>
           <div class="kpi"><span>Amb retard</span><b class="${late.length ? 'low' : ''}">${late.length}</b></div>
           <div class="kpi"><span>Pendents de sortir</span><b>${waiting.length}</b></div>
           <div class="kpi"><span>Lliurats (30 dies)</span><b>${done.length}</b></div>
         </div>
         ${shippingCosts()}
         <div class="card card-flush">
-          <div class="toolbar"><h2 style="flex:1">En camí</h2><span class="muted small">Previsió amb els dies d'entrega de Configuració</span></div>
+          <div class="toolbar"><h2 style="flex:1">En camÃ­</h2><span class="muted small">PrevisiÃ³ amb els dies d'entrega de ConfiguraciÃ³</span></div>
           ${sent.length ? `
           <table class="list">
             <thead>${head}</thead>
             <tbody>${sent.map(({ o, i }) => `
               <tr data-href="#/comandes/${esc(o.number)}">
-                <td class="nowrap"><a href="#/comandes/${esc(o.number)}" style="font-weight:550">${esc(o.number)}</a><small class="muted" style="display:block">${esc(o.customer.name)}${o.customer.city ? ` · ${esc(o.customer.city)}` : ''}</small></td>
+                <td class="nowrap"><a href="#/comandes/${esc(o.number)}" style="font-weight:550">${esc(o.number)}</a><small class="muted" style="display:block">${esc(o.customer.name)}${o.customer.city ? ` Â· ${esc(o.customer.city)}` : ''}</small></td>
                 <td class="hide-sm">${trackCell(o)}${o.carrierStatus ? `<br><span class="muted small">${esc(o.carrierStatus)}</span>` : ''}</td>
                 <td class="nowrap">${dayLabel(new Date(i.since))}<small class="muted" style="display:block">${agoText(daysAgo(i.since))}</small></td>
-                <td class="nowrap">${i.from.toDateString() === i.to.toDateString() ? dayLabel(i.to) : `${dayLabel(i.from)} – ${dayLabel(i.to)}`}${i.late ? '<br><span class="badge badge-bad">Amb retard</span>' : ''}</td>
+                <td class="nowrap">${i.from.toDateString() === i.to.toDateString() ? dayLabel(i.to) : `${dayLabel(i.from)} â€“ ${dayLabel(i.to)}`}${i.late ? '<br><span class="badge badge-bad">Amb retard</span>' : ''}</td>
                 <td class="num"><button type="button" class="btn btn-ghost" data-deliver="${esc(o.number)}">Lliurada</button></td>
               </tr>`).join('')}
             </tbody>
-          </table>` : '<div class="empty">Ara mateix no hi ha cap paquet en camí.</div>'}
+          </table>` : '<div class="empty">Ara mateix no hi ha cap paquet en camÃ­.</div>'}
         </div>
         ${waiting.length ? `
         <div class="card card-flush">
@@ -1568,7 +1603,7 @@
         </div>` : ''}
         ${done.length ? `
         <div class="card card-flush">
-          <div class="toolbar"><h2 style="flex:1">Lliurades els últims 30 dies</h2></div>
+          <div class="toolbar"><h2 style="flex:1">Lliurades els Ãºltims 30 dies</h2></div>
           <table class="list">
             <thead><tr><th>Comanda</th><th>Client</th><th>Lliurada</th></tr></thead>
             <tbody>${done.map((o) => `
@@ -1589,26 +1624,26 @@
 
   // ----- Pressupostos -----
   VIEWS.pressupostos = () => {
-    const svc = (id) => draft.services.find((s) => s.id === id)?.name || id || '—';
+    const svc = (id) => draft.services.find((s) => s.id === id)?.name || id || 'â€”';
     return `
       <div class="page">
         <div class="page-head"><h1>Pressupostos</h1></div>
         <div class="card card-flush">
           ${quotes.length ? `
           <table class="list">
-            <thead><tr><th>Ref.</th><th>Client</th><th>Petició</th><th class="hide-sm">Servei</th><th>Estat</th></tr></thead>
+            <thead><tr><th>Ref.</th><th>Client</th><th>PeticiÃ³</th><th class="hide-sm">Servei</th><th>Estat</th></tr></thead>
             <tbody>${quotes.map((q) => `
               <tr style="cursor:default">
                 <td><b>${esc(q.ref)}</b><br><span class="muted small">${fmtDate(q.date)}</span></td>
-                <td>${esc(q.name)}<br><a href="mailto:${esc(q.email)}?subject=${encodeURIComponent(`Pressupost ${q.ref} · Fundicat`)}" class="small">${esc(q.email)}</a></td>
-                <td>${esc(q.part)}${q.qty ? ` <span class="muted">· ${esc(q.qty)} u.</span>` : ''}${q.notes ? `<br><span class="muted small">${esc(q.notes)}</span>` : ''}</td>
+                <td>${esc(q.name)}<br><a href="mailto:${esc(q.email)}?subject=${encodeURIComponent(`Pressupost ${q.ref} Â· Fundicat`)}" class="small">${esc(q.email)}</a></td>
+                <td>${esc(q.part)}${q.qty ? ` <span class="muted">Â· ${esc(q.qty)} u.</span>` : ''}${q.notes ? `<br><span class="muted small">${esc(q.notes)}</span>` : ''}</td>
                 <td class="hide-sm">${esc(svc(q.service))}</td>
                 <td><select data-quote-status="${esc(q.ref)}" aria-label="Estat de ${esc(q.ref)}">${Object.entries(QUOTE_STATUS).map(([k, [l]]) => `<option value="${k}" ${q.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
               </tr>`).join('')}
             </tbody>
-          </table>` : '<div class="empty">Encara no hi ha sol·licituds de pressupost.</div>'}
+          </table>` : '<div class="empty">Encara no hi ha solÂ·licituds de pressupost.</div>'}
         </div>
-        <p class="muted small">Els plànols adjunts encara no es guarden: quan hi hagi correu configurat, arribaran per correu amb la sol·licitud.</p>
+        <p class="muted small">Els plÃ nols adjunts encara no es guarden: quan hi hagi correu configurat, arribaran per correu amb la solÂ·licitud.</p>
       </div>`;
   };
   BINDS.pressupostos = () => {
@@ -1622,30 +1657,30 @@
     }));
   };
 
-  // ----- Màrqueting: correus a qui ha acceptat rebre novetats i ofertes -----
-  const MKT_COUNTRIES = ['Espanya', 'Portugal', 'Itàlia', 'França', 'Alemanya'];
-  const MKT_ZONES = [['Catalunya', '08,17,25,43'], ['Barcelona', '08'], ['Girona', '17'], ['Lleida', '25'], ['Tarragona', '43'], ['Balears', '07'], ['Madrid', '28'], ['País Valencià', '03,12,46'], ['Andalusia', '04,11,14,18,21,23,29,41']];
+  // ----- MÃ rqueting: correus a qui ha acceptat rebre novetats i ofertes -----
+  const MKT_COUNTRIES = ['Espanya', 'Portugal', 'ItÃ lia', 'FranÃ§a', 'Alemanya'];
+  const MKT_ZONES = [['Catalunya', '08,17,25,43'], ['Barcelona', '08'], ['Girona', '17'], ['Lleida', '25'], ['Tarragona', '43'], ['Balears', '07'], ['Madrid', '28'], ['PaÃ­s ValenciÃ ', '03,12,46'], ['Andalusia', '04,11,14,18,21,23,29,41']];
   const mktState = { count: null, timer: 0 };
 
   VIEWS.marqueting = () => {
-    if (BE.mode !== 'supabase') return '<div class="page"><div class="page-head"><h1>Màrqueting</h1></div><div class="empty">Els correus només funcionen amb la botiga connectada a Supabase.</div></div>';
+    if (BE.mode !== 'supabase') return '<div class="page"><div class="page-head"><h1>MÃ rqueting</h1></div><div class="empty">Els correus nomÃ©s funcionen amb la botiga connectada a Supabase.</div></div>';
     const cats = draft.categories || [];
     const prods = draft.products || [];
     return `
       <div class="page">
-        <div class="page-head"><h1>Màrqueting</h1></div>
-        <div class="note">Només escrius a qui ha <b>acceptat rebre novetats i ofertes</b> (casella al pagament o subscripció confirmada al peu de la web) o als contactes que afegeixes tu amb el seu permís. Cada correu porta el nom i l'adreça de l'empresa i un enllaç per donar-se de baixa. El pla gratuït de Resend deixa enviar uns 100 correus al dia (3.000 al mes).</div>
+        <div class="page-head"><h1>MÃ rqueting</h1></div>
+        <div class="note">NomÃ©s escrius a qui ha <b>acceptat rebre novetats i ofertes</b> (casella al pagament o subscripciÃ³ confirmada al peu de la web) o als contactes que afegeixes tu amb el seu permÃ­s. Cada correu porta el nom i l'adreÃ§a de l'empresa i un enllaÃ§ per donar-se de baixa. El pla gratuÃ¯t de Resend deixa enviar uns 100 correus al dia (3.000 al mes).</div>
 
         <section class="card">
           <h2>Contactes</h2>
-          <div id="mkt-stats" class="muted">Carregant…</div>
+          <div id="mkt-stats" class="muted">Carregantâ€¦</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
             <button type="button" class="btn btn-ghost btn-sm" id="mkt-csv">Descarrega els contactes (CSV)</button>
           </div>
-          <details style="margin-top:12px"><summary>Afegeix contactes que t'han donat permís</summary>
+          <details style="margin-top:12px"><summary>Afegeix contactes que t'han donat permÃ­s</summary>
             <div style="margin-top:10px">
-              <label class="field"><span>Un contacte per línia: correu, nom</span><textarea id="mkt-add-list" rows="4" placeholder="anna@exemple.com, Anna Puig"></textarea></label>
-              <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="mkt-add-ok" style="margin-top:3px"> Confirmo que aquestes persones m'han donat permís per escriure'ls amb novetats i ofertes.</label>
+              <label class="field"><span>Un contacte per lÃ­nia: correu, nom</span><textarea id="mkt-add-list" rows="4" placeholder="anna@exemple.com, Anna Puig"></textarea></label>
+              <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="mkt-add-ok" style="margin-top:3px"> Confirmo que aquestes persones m'han donat permÃ­s per escriure'ls amb novetats i ofertes.</label>
               <button type="button" class="btn btn-ghost btn-sm" id="mkt-add">Afegeix-los</button>
             </div>
           </details>
@@ -1654,32 +1689,32 @@
         <section class="card">
           <h2>A qui</h2>
           <form id="mkt-filters" class="col" novalidate>
-            <div><span class="muted small">País</span><div class="checks">${MKT_COUNTRIES.map((c) => `<label><input type="checkbox" name="country" value="${esc(c)}"> ${esc(c)}</label>`).join('')}</div></div>
-            <label class="field"><span>Zona (inici del codi postal, separats per comes)</span><input name="zipPrefixes" placeholder="08, 17, 25, 43"><small>Per exemple, 08 = Barcelona. Tria una zona ràpida:</small></label>
+            <div><span class="muted small">PaÃ­s</span><div class="checks">${MKT_COUNTRIES.map((c) => `<label><input type="checkbox" name="country" value="${esc(c)}"> ${esc(c)}</label>`).join('')}</div></div>
+            <label class="field"><span>Zona (inici del codi postal, separats per comes)</span><input name="zipPrefixes" placeholder="08, 17, 25, 43"><small>Per exemple, 08 = Barcelona. Tria una zona rÃ pida:</small></label>
             <div style="display:flex;gap:6px;flex-wrap:wrap">${MKT_ZONES.map(([n, v]) => `<button type="button" class="btn btn-ghost btn-sm" data-zone="${esc(v)}">${esc(n)}</button>`).join('')}<button type="button" class="btn btn-ghost btn-sm" data-zone="">Totes</button></div>
-            <div><span class="muted small">Idioma</span><div class="checks">${[['ca', 'Català'], ['es', 'Castellà'], ['en', 'Anglès'], ['it', 'Italià']].map(([v, n]) => `<label><input type="checkbox" name="language" value="${v}"> ${n}</label>`).join('')}</div></div>
+            <div><span class="muted small">Idioma</span><div class="checks">${[['ca', 'CatalÃ '], ['es', 'CastellÃ '], ['en', 'AnglÃ¨s'], ['it', 'ItaliÃ ']].map(([v, n]) => `<label><input type="checkbox" name="language" value="${v}"> ${n}</label>`).join('')}</div></div>
             <div class="row">
               <label class="field"><span>Compres</span><select name="purchase"><option value="">Tots els contactes</option><option value="bought">Els que ja han comprat</option><option value="never">Els que mai han comprat</option></select></label>
               <label class="field"><span>Han comprat almenys</span><div class="prefix" data-suffix="comandes"><input name="minOrders" type="number" min="0" step="1" placeholder="0"></div></label>
             </div>
             <div class="row">
-              <label class="field"><span>Última compra fa menys de</span><div class="prefix" data-suffix="dies"><input name="lastOrderWithinDays" type="number" min="0" step="1" placeholder="—"></div></label>
-              <label class="field"><span>No compren des de fa més de</span><div class="prefix" data-suffix="dies"><input name="noOrderForDays" type="number" min="0" step="1" placeholder="—"></div><small>Hi entren també els que mai han comprat.</small></label>
+              <label class="field"><span>Ãšltima compra fa menys de</span><div class="prefix" data-suffix="dies"><input name="lastOrderWithinDays" type="number" min="0" step="1" placeholder="â€”"></div></label>
+              <label class="field"><span>No compren des de fa mÃ©s de</span><div class="prefix" data-suffix="dies"><input name="noOrderForDays" type="number" min="0" step="1" placeholder="â€”"></div><small>Hi entren tambÃ© els que mai han comprat.</small></label>
             </div>
-            <label class="field"><span>Han comprat algun d'aquests productes (Ctrl o ⌘ per triar-ne més d'un)</span><select name="products" multiple size="6">${prods.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.variant ? ` · ${esc(p.variant)}` : ''}</option>`).join('')}</select></label>
+            <label class="field"><span>Han comprat algun d'aquests productes (Ctrl o âŒ˜ per triar-ne mÃ©s d'un)</span><select name="products" multiple size="6">${prods.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.variant ? ` Â· ${esc(p.variant)}` : ''}</option>`).join('')}</select></label>
             <div><span class="muted small">Han comprat de la categoria</span><div class="checks">${cats.map((c) => `<label><input type="checkbox" name="categories" value="${esc(c.id)}"> ${esc(c.name)}</label>`).join('')}</div></div>
           </form>
-          <div id="mkt-count" class="notice" style="margin-top:12px">Calculant…</div>
+          <div id="mkt-count" class="notice" style="margin-top:12px">Calculantâ€¦</div>
         </section>
 
         <section class="card">
-          <h2>Què envies</h2>
+          <h2>QuÃ¨ envies</h2>
           <form id="mkt-compose" class="col" novalidate>
             <label class="field"><span>Assumpte</span><input name="subject" maxlength="150" placeholder="Novetats d'aquest mes"></label>
-            <label class="field"><span>Text</span><textarea name="body" rows="9" placeholder="Hola {nom},&#10;&#10;Aquest mes hem afegit…&#10;&#10;Una abraçada."></textarea><small>Deixa una línia en blanc entre paràgrafs. <code>{nom}</code> es canvia pel nom de cada persona. El text s'envia igual a tothom, així que tria un sol idioma (pots filtrar per idioma a dalt).</small></label>
+            <label class="field"><span>Text</span><textarea name="body" rows="9" placeholder="Hola {nom},&#10;&#10;Aquest mes hem afegitâ€¦&#10;&#10;Una abraÃ§ada."></textarea><small>Deixa una lÃ­nia en blanc entre parÃ grafs. <code>{nom}</code> es canvia pel nom de cada persona. El text s'envia igual a tothom, aixÃ­ que tria un sol idioma (pots filtrar per idioma a dalt).</small></label>
             <div class="row">
-              <label class="field"><span>Text del botó (opcional)</span><input name="ctaLabel" maxlength="60" placeholder="Veure la botiga"></label>
-              <label class="field"><span>Enllaç del botó</span><input name="ctaUrl" type="url" placeholder="https://fundicat.store/"></label>
+              <label class="field"><span>Text del botÃ³ (opcional)</span><input name="ctaLabel" maxlength="60" placeholder="Veure la botiga"></label>
+              <label class="field"><span>EnllaÃ§ del botÃ³</span><input name="ctaUrl" type="url" placeholder="https://fundicat.store/"></label>
             </div>
             <label class="field"><span>Correu per a la prova</span><input name="test" type="email" placeholder="el-teu-correu@exemple.com"></label>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1691,7 +1726,7 @@
 
         <section class="card card-flush">
           <div class="card-head" style="padding:16px 20px 0"><h2>Enviaments anteriors</h2></div>
-          <div id="mkt-history" class="muted" style="padding:0 20px 16px">Carregant…</div>
+          <div id="mkt-history" class="muted" style="padding:0 20px 16px">Carregantâ€¦</div>
         </section>
       </div>`;
   };
@@ -1710,18 +1745,18 @@
       };
     };
     const paintStats = (a) => {
-      $('#mkt-stats').innerHTML = `<b>${a.subscribed}</b> han acceptat rebre correus · ${a.pending} pendents de confirmar · ${a.unsubscribed} donats de baixa`;
+      $('#mkt-stats').innerHTML = `<b>${a.subscribed}</b> han acceptat rebre correus Â· ${a.pending} pendents de confirmar Â· ${a.unsubscribed} donats de baixa`;
     };
     const refreshCount = async () => {
       const box = $('#mkt-count'); if (!box) return;
-      box.textContent = 'Calculant…';
+      box.textContent = 'Calculantâ€¦';
       try {
         const a = await BE.mkt('mkt-audience', { filters: readFilters() });
         if (!$('#mkt-count')) return;
         mktState.count = a.count; paintStats(a);
         box.innerHTML = a.count
-          ? `<b>${a.count}</b> ${a.count === 1 ? 'contacte rebrà' : 'contactes rebran'} aquest correu.<br><span class="muted small">${a.sample.map((c) => esc(c.name || c.email)).join(', ')}${a.count > a.sample.length ? '…' : ''}</span>`
-          : (a.subscribed ? 'Cap contacte amb aquests filtres.' : 'Encara no hi ha cap contacte que hagi acceptat rebre correus. Al pagament hi ha una casella opcional i al peu de la botiga un formulari de subscripció.');
+          ? `<b>${a.count}</b> ${a.count === 1 ? 'contacte rebrÃ ' : 'contactes rebran'} aquest correu.<br><span class="muted small">${a.sample.map((c) => esc(c.name || c.email)).join(', ')}${a.count > a.sample.length ? 'â€¦' : ''}</span>`
+          : (a.subscribed ? 'Cap contacte amb aquests filtres.' : 'Encara no hi ha cap contacte que hagi acceptat rebre correus. Al pagament hi ha una casella opcional i al peu de la botiga un formulari de subscripciÃ³.');
       } catch (err) { box.textContent = ''; handle(err); }
     };
     const later = () => { clearTimeout(mktState.timer); mktState.timer = setTimeout(refreshCount, 450); };
@@ -1751,8 +1786,8 @@
       const n = mktState.count || 0;
       if (!n) { toast('No hi ha cap contacte amb aquests filtres.', true); return; }
       if (!cf.elements.subject.value.trim() || !cf.elements.body.value.trim()) { toast('Escriu l\'assumpte i el text.', true); return; }
-      if (!confirm(`Enviaràs aquest correu a ${n} ${n === 1 ? 'contacte' : 'contactes'}. No es pot desfer. Vols continuar?`)) return;
-      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Enviant…';
+      if (!confirm(`EnviarÃ s aquest correu a ${n} ${n === 1 ? 'contacte' : 'contactes'}. No es pot desfer. Vols continuar?`)) return;
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Enviantâ€¦';
       try {
         const r = await BE.mkt('mkt-send', payload());
         toast(r.failed ? `Enviats ${r.sent} de ${r.recipients}. Alguns han fallat: mira l'historial.` : `Enviat a ${r.sent} contactes.`, !!r.failed);
@@ -1766,7 +1801,7 @@
         const { contacts } = await BE.mkt('mkt-contacts');
         const cols = ['email', 'name', 'country', 'zip', 'lang', 'consent', 'consent_at', 'consent_source', 'unsubscribed_at', 'created_at'];
         const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-        const csv = '﻿' + [cols.join(','), ...contacts.map((c) => cols.map((k) => q(c[k])).join(','))].join('\r\n');
+        const csv = 'ï»¿' + [cols.join(','), ...contacts.map((c) => cols.map((k) => q(c[k])).join(','))].join('\r\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'contactes.csv';
         document.body.appendChild(a); a.click(); a.remove();
@@ -1778,121 +1813,121 @@
         return { email, name: parts.filter((x) => x && x !== email).join(' ') };
       });
       if (!list.length) { toast('Escriu algun correu.', true); return; }
-      if (!$('#mkt-add-ok').checked) { toast('Cal confirmar que tenen el seu permís.', true); return; }
+      if (!$('#mkt-add-ok').checked) { toast('Cal confirmar que tenen el seu permÃ­s.', true); return; }
       const btn = e.currentTarget; btn.disabled = true;
       try {
         const r = await BE.mkt('mkt-add', { contacts: list, consent: true });
-        toast(`${r.added} contactes afegits${r.skipped ? ` (${r.skipped} correus no vàlids)` : ''}.`);
+        toast(`${r.added} contactes afegits${r.skipped ? ` (${r.skipped} correus no vÃ lids)` : ''}.`);
         $('#mkt-add-list').value = ''; $('#mkt-add-ok').checked = false; refreshCount();
       } catch (err) { handle(err); }
       btn.disabled = false;
     });
   };
 
-  // ----- Configuració -----
+  // ----- ConfiguraciÃ³ -----
   VIEWS.configuracio = () => `
     <div class="page page-narrow">
-      <div class="page-head"><h1>Configuració</h1></div>
+      <div class="page-head"><h1>ConfiguraciÃ³</h1></div>
       ${secTabs("cfg", [["enviaments", "Enviaments"], ["pagaments", "Pagaments i impostos"], ["empresa", "Empresa"], ["connexions", "Connexions i avisos"], ["compte", "Compte"]])}
       <section class="card" id="mobil" data-sec="cfg:connexions">
-        <h2>Avisos i app al mòbil</h2>
-        <p class="muted small">Rep un avís en aquest dispositiu cada vegada que entri una comanda pagada, una comanda per transferència o una petició de pressupost. Activa'ls a cada mòbil o ordinador on els vulguis rebre.</p>
-        <div id="push-box"><p class="muted small">Comprovant…</p></div>
+        <h2>Avisos i app al mÃ²bil</h2>
+        <p class="muted small">Rep un avÃ­s en aquest dispositiu cada vegada que entri una comanda pagada, una comanda per transferÃ¨ncia o una peticiÃ³ de pressupost. Activa'ls a cada mÃ²bil o ordinador on els vulguis rebre.</p>
+        <div id="push-box"><p class="muted small">Comprovantâ€¦</p></div>
         <div class="install-box">
           <strong>Panell a la pantalla d'inici</strong>
-          ${isApp() ? '<p class="small"><span class="badge badge-ok">Instal·lat</span> Ja l\'estàs fent servir com a app.</p>' : `
+          ${isApp() ? '<p class="small"><span class="badge badge-ok">InstalÂ·lat</span> Ja l\'estÃ s fent servir com a app.</p>' : `
           <p class="muted small">${isIOS()
-            ? 'A l\'iPhone: obre aquesta pàgina amb <b>Safari</b>, toca <b>Compartir</b> (el quadrat amb la fletxa) i després <b>Afegeix a la pantalla d\'inici</b>. A l\'iPhone, els avisos només funcionen des de l\'app instal·lada.'
-            : 'A l\'Android: menú <b>⋮</b> de Chrome → <b>Instal·la l\'aplicació</b> o <b>Afegeix a la pantalla d\'inici</b>. A l\'ordinador: la icona d\'instal·lar de la barra d\'adreces.'}</p>
-          <button class="btn btn-ghost" id="install-btn" type="button" ${installPrompt ? '' : 'hidden'}>Instal·la el panell</button>`}
+            ? 'A l\'iPhone: obre aquesta pÃ gina amb <b>Safari</b>, toca <b>Compartir</b> (el quadrat amb la fletxa) i desprÃ©s <b>Afegeix a la pantalla d\'inici</b>. A l\'iPhone, els avisos nomÃ©s funcionen des de l\'app instalÂ·lada.'
+            : 'A l\'Android: menÃº <b>â‹®</b> de Chrome â†’ <b>InstalÂ·la l\'aplicaciÃ³</b> o <b>Afegeix a la pantalla d\'inici</b>. A l\'ordinador: la icona d\'instalÂ·lar de la barra d\'adreces.'}</p>
+          <button class="btn btn-ghost" id="install-btn" type="button" ${installPrompt ? '' : 'hidden'}>InstalÂ·la el panell</button>`}
         </div>
       </section>
       <section class="card" data-sec="cfg:connexions">
         <h2>Connexions</h2>
         <dl class="meta">
           <div><dt>Pagaments amb targeta (Stripe)</dt><dd>${BE.stripe ? '<span class="badge badge-ok">Connectat</span>' : '<span class="badge">No connectat</span> <span class="muted small">Les comandes amb targeta queden pendents de pagament.</span>'}</dd></div>
-          <div><dt>Correus als clients (Resend)</dt><dd>${BE.email ? '<span class="badge badge-ok">Connectat</span>' : '<span class="badge">No connectat</span> <span class="muted small">Falta la clau <code>RESEND_API_KEY</code> a Supabase → Edge Functions → Secrets. Mentrestant no s\'envia cap correu.</span>'}</dd></div>
-          <div><dt>Etiquetes d'enviament (Sendcloud)</dt><dd>${!BE.sendcloud ? '<span class="badge">No connectat</span> <span class="muted small">Les etiquetes són de prova.</span>'
+          <div><dt>Correus als clients (Resend)</dt><dd>${BE.email ? '<span class="badge badge-ok">Connectat</span>' : '<span class="badge">No connectat</span> <span class="muted small">Falta la clau <code>RESEND_API_KEY</code> a Supabase â†’ Edge Functions â†’ Secrets. Mentrestant no s\'envia cap correu.</span>'}</dd></div>
+          <div><dt>Etiquetes d'enviament (Sendcloud)</dt><dd>${!BE.sendcloud ? '<span class="badge">No connectat</span> <span class="muted small">Les etiquetes sÃ³n de prova.</span>'
             : BE.sendcloudError ? `<span class="badge badge-bad">Error</span> <span class="small">${esc(BE.sendcloudError)}</span>`
             : '<span class="badge badge-ok">Connectat</span>'}</dd></div>
         </dl>
         ${BE.sendcloud ? (() => {
           const list = (BE.sendcloudMethods || []).filter((m) => m.spain && m.id !== 8);
           const pick = (f) => (list.length
-            ? `<select data-f="${f}"><option value="">Tria un servei…</option>${list.map((m) => `<option value="${m.id}">${esc(m.name)} (${m.minKg}–${m.maxKg} kg)</option>`).join('')}</select>`
-            : `<input data-f="${f}" inputmode="numeric" placeholder="Número del servei">`);
+            ? `<select data-f="${f}"><option value="">Tria un serveiâ€¦</option>${list.map((m) => `<option value="${m.id}">${esc(m.name)} (${m.minKg}â€“${m.maxKg} kg)</option>`).join('')}</select>`
+            : `<input data-f="${f}" inputmode="numeric" placeholder="NÃºmero del servei">`);
           return `<div class="row">
-          <label class="field"><span>Servei de Sendcloud: domicili</span>${pick('config.shipping.sendcloud.methodHome')}<small>El transportista que farà servir cada etiqueta normal.</small></label>
+          <label class="field"><span>Servei de Sendcloud: domicili</span>${pick('config.shipping.sendcloud.methodHome')}<small>El transportista que farÃ  servir cada etiqueta normal.</small></label>
           <label class="field"><span>Servei de Sendcloud: express</span>${pick('config.shipping.sendcloud.methodExpress')}<small>Per a les comandes amb enviament express.</small></label>
         </div>`;
         })() : ''}
       </section>
       <section class="card card-flush" data-sec="cfg:enviaments">
-        <div class="toolbar"><h2 style="flex:1">Enviament estàndard i ràpid</h2><span class="muted small">El teu preu · IVA inclòs</span></div>
+        <div class="toolbar"><h2 style="flex:1">Enviament estÃ ndard i rÃ pid</h2><span class="muted small">El teu preu Â· IVA inclÃ²s</span></div>
         <div style="padding:12px 16px;display:grid;gap:12px">
-          <p class="muted small">El client tria entre dues opcions amb el preu que tu posis, com a Amazon. Tu decideixes després amb quin transportista ho envies.</p>
+          <p class="muted small">El client tria entre dues opcions amb el preu que tu posis, com a Amazon. Tu decideixes desprÃ©s amb quin transportista ho envies.</p>
           <div class="carrier-list">
-            <div class="carrier-row"><label class="switch"><input type="checkbox" data-f="config.shipping.flat.standard" aria-label="Oferir enviament estàndard"><i></i></label><span>Oferir <b>enviament estàndard</b></span></div>
-            <div class="carrier-row"><label class="switch"><input type="checkbox" data-f="config.shipping.flat.express" aria-label="Oferir enviament ràpid"><i></i></label><span>Oferir <b>enviament ràpid</b> (24 h)</span></div>
+            <div class="carrier-row"><label class="switch"><input type="checkbox" data-f="config.shipping.flat.standard" aria-label="Oferir enviament estÃ ndard"><i></i></label><span>Oferir <b>enviament estÃ ndard</b></span></div>
+            <div class="carrier-row"><label class="switch"><input type="checkbox" data-f="config.shipping.flat.express" aria-label="Oferir enviament rÃ pid"><i></i></label><span>Oferir <b>enviament rÃ pid</b> (24 h)</span></div>
           </div>
           <div id="flat-status" class="note" aria-live="polite"></div>
           <div style="overflow-x:auto">
             <table class="list ship-table flat-table">
-              <thead><tr><th>Zona</th><th>Estàndard (€)</th><th>Ràpid (€)</th></tr></thead>
+              <thead><tr><th>Zona</th><th>EstÃ ndard (â‚¬)</th><th>RÃ pid (â‚¬)</th></tr></thead>
               <tbody>${(draft.config.shipping.zones || []).map((z, i) => `
                 <tr style="cursor:default">
                   <td style="font-weight:550;white-space:nowrap">${esc(z.name)}</td>
-                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.flatStd" data-type="number" type="number" min="0" step="0.05" aria-label="${esc(z.name)}, preu estàndard"></td>
-                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.flatExp" data-type="number" type="number" min="0" step="0.05" aria-label="${esc(z.name)}, preu ràpid"></td>
+                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.flatStd" data-type="number" type="number" min="0" step="0.05" aria-label="${esc(z.name)}, preu estÃ ndard"></td>
+                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.flatExp" data-type="number" type="number" min="0" step="0.05" aria-label="${esc(z.name)}, preu rÃ pid"></td>
                 </tr>`).join('')}
               </tbody>
             </table>
           </div>
-          <label class="field" style="max-width:340px"><span>Aquests preus valen fins a</span><div class="prefix" data-suffix="kg"><input data-f="config.shipping.flat.maxKg" data-type="number" type="number" min="1" max="200" step="1"></div><small>Les comandes que pesin més (o amb productes voluminosos) paguen el preu normal, perquè no hi perdis diners.</small></label>
-          <p class="muted small">Un preu a 0 vol dir que aquella opció no s'ofereix a la zona. L'enviament estàndard és gratuït a partir de l'import que hi hagi a «Gratuït des de» (taula de tarifes); el ràpid es paga sempre. La recollida al taller i en taquilla es mantenen si les tens activades.</p>
+          <label class="field" style="max-width:340px"><span>Aquests preus valen fins a</span><div class="prefix" data-suffix="kg"><input data-f="config.shipping.flat.maxKg" data-type="number" type="number" min="1" max="200" step="1"></div><small>Les comandes que pesin mÃ©s (o amb productes voluminosos) paguen el preu normal, perquÃ¨ no hi perdis diners.</small></label>
+          <p class="muted small">Un preu a 0 vol dir que aquella opciÃ³ no s'ofereix a la zona. L'enviament estÃ ndard Ã©s gratuÃ¯t a partir de l'import que hi hagi a Â«GratuÃ¯t des deÂ» (taula de tarifes); el rÃ pid es paga sempre. La recollida al taller i en taquilla es mantenen si les tens activades.</p>
         </div>
       </section>
       <section class="card" data-sec="cfg:enviaments">
         <h2>Transportistes que veuen els clients</h2>
-        <p class="muted small">Apaga els que no vulguis oferir. S'aplica a la llista de transportistes amb preu real i a la recollida en taquilla. Els canvis s'apliquen en prémer «Desa».</p>
+        <p class="muted small">Apaga els que no vulguis oferir. S'aplica a la llista de transportistes amb preu real i a la recollida en taquilla. Els canvis s'apliquen en prÃ©mer Â«DesaÂ».</p>
         <div id="carrier-box" aria-live="polite"></div>
       </section>
       <section class="card card-flush" data-sec="cfg:enviaments">
-        <div class="toolbar"><h2 style="flex:1">Tarifes d'enviament</h2><span class="muted small">IVA inclòs · per pes total de la comanda</span></div>
+        <div class="toolbar"><h2 style="flex:1">Tarifes d'enviament</h2><span class="muted small">IVA inclÃ²s Â· per pes total de la comanda</span></div>
         <div style="overflow-x:auto">
           <table class="list ship-table">
-            <thead><tr><th>Zona</th><th>Fins a 2 kg</th><th>5 kg</th><th>10 kg</th><th>20 kg</th><th>30 kg</th><th>Gratuït des de</th><th>Express +</th></tr></thead>
+            <thead><tr><th>Zona</th><th>Fins a 2 kg</th><th>5 kg</th><th>10 kg</th><th>20 kg</th><th>30 kg</th><th>GratuÃ¯t des de</th><th>Express +</th></tr></thead>
             <tbody>${(draft.config.shipping.zones || []).map((z, i) => `
               <tr style="cursor:default">
                 <td><label style="display:flex;gap:8px;align-items:center;font-weight:550;white-space:nowrap"><input type="checkbox" data-f="config.shipping.zones.${i}.enabled"> ${esc(z.name)}</label></td>
                 ${[0, 1, 2, 3, 4].map((j) => `<td><input class="inline-input" data-f="config.shipping.zones.${i}.rates.${j}" data-type="number" type="number" min="0" step="0.05" aria-label="${esc(z.name)}, tram ${j + 1}"></td>`).join('')}
-                <td><input class="inline-input" data-f="config.shipping.zones.${i}.freeFrom" data-type="number" type="number" min="0" step="1" aria-label="${esc(z.name)}, gratuït a partir de"></td>
+                <td><input class="inline-input" data-f="config.shipping.zones.${i}.freeFrom" data-type="number" type="number" min="0" step="1" aria-label="${esc(z.name)}, gratuÃ¯t a partir de"></td>
                 <td><input class="inline-input" data-f="config.shipping.zones.${i}.express" data-type="number" type="number" min="0" step="0.5" aria-label="${esc(z.name)}, suplement express"></td>
               </tr>`).join('')}
             </tbody>
           </table>
         </div>
         <div style="padding:12px 16px;display:grid;gap:10px">
-          <p class="muted small">"Gratuït des de" a 0 vol dir que mai és gratuït. "Express +" a 0 vol dir que no s'ofereix. Els forns i equips voluminosos tenen un preu fix a la seva fitxa.</p>
-          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.pickup.enabled"> Oferir recollida gratuïta al taller</label>
-          ${BE.sendcloud ? '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.autoLabel"> Crear les etiquetes automàticament quan entra una comanda</label>' : '<p class="muted small">Les etiquetes automàtiques i reals s\'activaran quan connectem Sendcloud. Mentrestant, les etiquetes són de prova.</p>'}
+          <p class="muted small">"GratuÃ¯t des de" a 0 vol dir que mai Ã©s gratuÃ¯t. "Express +" a 0 vol dir que no s'ofereix. Els forns i equips voluminosos tenen un preu fix a la seva fitxa.</p>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.pickup.enabled"> Oferir recollida gratuÃ¯ta al taller</label>
+          ${BE.sendcloud ? '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.autoLabel"> Crear les etiquetes automÃ ticament quan entra una comanda</label>' : '<p class="muted small">Les etiquetes automÃ tiques i reals s\'activaran quan connectem Sendcloud. Mentrestant, les etiquetes sÃ³n de prova.</p>'}
         </div>
       </section>
       <section class="card" data-sec="cfg:enviaments">
         <h2>Transportistes amb preu real (Packlink)</h2>
-        <p class="muted small">Quan s'activa, el client veu al pagament els transportistes disponibles per a la seva adreça, amb el preu real de cadascun, i tria el que vol. Si Packlink no respon, la botiga fa servir les tarifes fixes de més amunt.</p>
-        <dl class="meta"><div><dt>Connexió amb Packlink</dt><dd>${BE.packlink ? '<span class="badge badge-ok">Clau configurada</span>' : '<span class="badge">No connectat</span> <span class="muted small">Falta la clau <code>PACKLINK_API_KEY</code> a Supabase → Edge Functions → Secrets.</span>'}</dd></div></dl>
+        <p class="muted small">Quan s'activa, el client veu al pagament els transportistes disponibles per a la seva adreÃ§a, amb el preu real de cadascun, i tria el que vol. Si Packlink no respon, la botiga fa servir les tarifes fixes de mÃ©s amunt.</p>
+        <dl class="meta"><div><dt>ConnexiÃ³ amb Packlink</dt><dd>${BE.packlink ? '<span class="badge badge-ok">Clau configurada</span>' : '<span class="badge">No connectat</span> <span class="muted small">Falta la clau <code>PACKLINK_API_KEY</code> a Supabase â†’ Edge Functions â†’ Secrets.</span>'}</dd></div></dl>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.enabled"> Mostrar al client els transportistes i els seus preus</label>
         <div class="row">
           <label class="field"><span>Marge sobre el preu del transportista</span><div class="prefix" data-suffix="%"><input data-f="config.shipping.packlink.marginPct" data-type="number" type="number" min="0" max="100" step="1"></div></label>
-          <label class="field"><span>Més un import fix</span><div class="prefix" data-suffix="€"><input data-f="config.shipping.packlink.marginFixed" data-type="number" type="number" min="0" max="50" step="0.05"></div><small>Per cobrir embalatge i gestió. Tot a 0 = el client paga exactament el que cobra Packlink.</small></label>
+          <label class="field"><span>MÃ©s un import fix</span><div class="prefix" data-suffix="â‚¬"><input data-f="config.shipping.packlink.marginFixed" data-type="number" type="number" min="0" max="50" step="0.05"></div><small>Per cobrir embalatge i gestiÃ³. Tot a 0 = el client paga exactament el que cobra Packlink.</small></label>
         </div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.addVat"> Els preus de Packlink no porten IVA: afegir-hi el 21%</label>
         <h3 style="margin-top:18px">Recollida en punt o taquilla</h3>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.pickupEnabled"> Oferir també la recollida en un punt o taquilla (el client tria el més proper)</label>
-        <label class="field" style="max-width:420px"><span>Transportistes amb recollida en punt</span><input data-f="config.shipping.packlink.pickupCarriers" maxlength="120" placeholder="InPost"><small>Noms separats per comes (p. ex. <code>InPost</code>). Només surten els que Packlink ofereix per a l'adreça del client. InPost surt a Packlink com a <code>Mondial Relay</code>: si l'apagues a «Transportistes que veuen els clients», tampoc surt.</small></label>
-        <label class="field" style="max-width:340px"><span>Enviament gratuït a partir de</span><div class="prefix" data-suffix="€"><input id="free-from" type="number" min="0" step="1" value="${Number(draft.config.shipping.zones?.[0]?.freeFrom) || 0}"></div><small>Quan la comanda arriba a aquest import, el transportista més barat és gratuït per al client (les opcions més ràpides només paguen la diferència; el cost el pagues tu). 0 = no n'hi ha. S'aplica a totes les zones; per posar un import diferent a cada zona, canvia'l a la taula de tarifes.</small></label>
-        <p class="muted small">Caixa estàndard, per als productes que no tenen mides pròpies. Si la cistella té molts productes, es reparteixen sols en diversos paquets (com a molt 30 kg i 100 cm d'alt cadascun):</p>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="config.shipping.packlink.pickupEnabled"> Oferir tambÃ© la recollida en un punt o taquilla (el client tria el mÃ©s proper)</label>
+        <label class="field" style="max-width:420px"><span>Transportistes amb recollida en punt</span><input data-f="config.shipping.packlink.pickupCarriers" maxlength="120" placeholder="InPost"><small>Noms separats per comes (p. ex. <code>InPost</code>). NomÃ©s surten els que Packlink ofereix per a l'adreÃ§a del client. InPost surt a Packlink com a <code>Mondial Relay</code>: si l'apagues a Â«Transportistes que veuen els clientsÂ», tampoc surt.</small></label>
+        <label class="field" style="max-width:340px"><span>Enviament gratuÃ¯t a partir de</span><div class="prefix" data-suffix="â‚¬"><input id="free-from" type="number" min="0" step="1" value="${Number(draft.config.shipping.zones?.[0]?.freeFrom) || 0}"></div><small>Quan la comanda arriba a aquest import, el transportista mÃ©s barat Ã©s gratuÃ¯t per al client (les opcions mÃ©s rÃ pides nomÃ©s paguen la diferÃ¨ncia; el cost el pagues tu). 0 = no n'hi ha. S'aplica a totes les zones; per posar un import diferent a cada zona, canvia'l a la taula de tarifes.</small></label>
+        <p class="muted small">Caixa estÃ ndard, per als productes que no tenen mides prÃ²pies. Si la cistella tÃ© molts productes, es reparteixen sols en diversos paquets (com a molt 30 kg i 100 cm d'alt cadascun):</p>
         <div class="row" style="grid-template-columns:repeat(3,1fr)">
           <label class="field"><span>Llarg</span><div class="prefix" data-suffix="cm"><input data-f="config.shipping.packlink.box.l" data-type="number" type="number" min="1" max="300" step="0.5"></div></label>
           <label class="field"><span>Ample</span><div class="prefix" data-suffix="cm"><input data-f="config.shipping.packlink.box.w" data-type="number" type="number" min="1" max="300" step="0.5"></div></label>
@@ -1901,9 +1936,9 @@
       </section>
       <section class="card" data-sec="cfg:enviaments">
         <h2>Preus dels transportistes</h2>
-        <p class="muted small">Consulta ara mateix què cobra cada transportista per portar un paquet a un destí. Serveix per comprovar els marges, veure si el preu porta IVA i saber quin és el més barat o el més ràpid.</p>
+        <p class="muted small">Consulta ara mateix quÃ¨ cobra cada transportista per portar un paquet a un destÃ­. Serveix per comprovar els marges, veure si el preu porta IVA i saber quin Ã©s el mÃ©s barat o el mÃ©s rÃ pid.</p>
         ${BE.packlink ? `<form id="pl-form" class="row" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));align-items:end" novalidate>
-          <label class="field"><span>País</span><select name="country" class="inline-input">${['Espanya', 'Portugal', 'Itàlia', 'França', 'Alemanya'].map((c) => `<option>${c}</option>`).join('')}</select></label>
+          <label class="field"><span>PaÃ­s</span><select name="country" class="inline-input">${['Espanya', 'Portugal', 'ItÃ lia', 'FranÃ§a', 'Alemanya'].map((c) => `<option>${c}</option>`).join('')}</select></label>
           <label class="field"><span>Codi postal</span><input name="zip" class="inline-input" value="08001" maxlength="10"></label>
           <label class="field"><span>Pes (kg)</span><input name="kg" class="inline-input" type="number" min="0.1" max="70" step="0.1" value="5.2"></label>
           <label class="field"><span>Mides (cm)</span><input name="dims" class="inline-input" value="${esc(`${draft.config.shipping.packlink.box.l}x${draft.config.shipping.packlink.box.w}x${draft.config.shipping.packlink.box.h}`)}" placeholder="26x17x12"></label>
@@ -1913,36 +1948,36 @@
       <section class="card card-flush" data-sec="cfg:enviaments">
         <div class="toolbar"><h2 style="flex:1">Dies d'entrega</h2><span class="muted small">Dies laborables (dilluns a divendres)</span></div>
         <div style="padding:12px 16px;display:grid;gap:12px">
-          <p class="muted small">Es fan servir per dir al client la data estimada d'entrega a la fitxa del producte, al pagament i a la pàgina de seguiment. Són una estimació, no una garantia: ajusta-les a com triguen els teus enviaments de debò.</p>
+          <p class="muted small">Es fan servir per dir al client la data estimada d'entrega a la fitxa del producte, al pagament i a la pÃ gina de seguiment. SÃ³n una estimaciÃ³, no una garantia: ajusta-les a com triguen els teus enviaments de debÃ².</p>
           <label class="field" style="max-width:320px"><span>Dies per preparar la comanda al taller</span><input class="inline-input" type="number" min="0" max="10" step="1" data-f="config.shipping.prepDays" data-type="number"><small>0 si surt el mateix dia.</small></label>
           <div style="overflow-x:auto">
             <table class="list ship-table">
-              <thead><tr><th>Zona</th><th>Trànsit: mínim</th><th>màxim</th></tr></thead>
+              <thead><tr><th>Zona</th><th>TrÃ nsit: mÃ­nim</th><th>mÃ xim</th></tr></thead>
               <tbody>${(draft.config.shipping.zones || []).map((z, i) => `
                 <tr style="cursor:default">
                   <td style="font-weight:550;white-space:nowrap">${esc(z.name)}</td>
-                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.days.0" data-type="number" type="number" min="1" max="30" step="1" aria-label="${esc(z.name)}, dies mínims"></td>
-                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.days.1" data-type="number" type="number" min="1" max="30" step="1" aria-label="${esc(z.name)}, dies màxims"></td>
+                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.days.0" data-type="number" type="number" min="1" max="30" step="1" aria-label="${esc(z.name)}, dies mÃ­nims"></td>
+                  <td><input class="inline-input" data-f="config.shipping.zones.${i}.days.1" data-type="number" type="number" min="1" max="30" step="1" aria-label="${esc(z.name)}, dies mÃ xims"></td>
                 </tr>`).join('')}
               </tbody>
             </table>
           </div>
-          <p class="muted small">L'enviament express sempre es calcula a 1 dia de trànsit.</p>
+          <p class="muted small">L'enviament express sempre es calcula a 1 dia de trÃ nsit.</p>
         </div>
       </section>
       <section class="card" data-sec="cfg:empresa">
         <h2>Dades de l'empresa</h2>
-        <p class="muted small">Surten a l'Avís legal, la Política de privadesa i les Condicions de venda de la botiga. La llei obliga a mostrar el NIF i el domicili.</p>
-        ${draft.config.company?.nif && draft.config.company?.address ? '' : '<div class="note">Falten el NIF o el domicili: ara a les pàgines legals hi surt «(pendent)».</div>'}
+        <p class="muted small">Surten a l'AvÃ­s legal, la PolÃ­tica de privadesa i les Condicions de venda de la botiga. La llei obliga a mostrar el NIF i el domicili.</p>
+        ${draft.config.company?.nif && draft.config.company?.address ? '' : '<div class="note">Falten el NIF o el domicili: ara a les pÃ gines legals hi surt Â«(pendent)Â».</div>'}
         <div class="row">
-          <label class="field"><span>Nom i cognoms (o raó social)</span><input data-f="config.company.name" maxlength="120"></label>
+          <label class="field"><span>Nom i cognoms (o raÃ³ social)</span><input data-f="config.company.name" maxlength="120"></label>
           <label class="field"><span>NIF</span><input data-f="config.company.nif" maxlength="20" placeholder="B00000000"></label>
         </div>
-        <label class="field"><span>Domicili fiscal</span><input data-f="config.company.address" maxlength="200" placeholder="Carrer, número, codi postal i població"></label>
-        <label class="field"><span>Dades del Registre Mercantil</span><input data-f="config.company.registry" maxlength="200" placeholder="Inscrita al Registre Mercantil de Barcelona, tom …, foli …, full …"><small>Només per a societats. Si ets autònom, deixa-ho en blanc.</small></label>
+        <label class="field"><span>Domicili fiscal</span><input data-f="config.company.address" maxlength="200" placeholder="Carrer, nÃºmero, codi postal i poblaciÃ³"></label>
+        <label class="field"><span>Dades del Registre Mercantil</span><input data-f="config.company.registry" maxlength="200" placeholder="Inscrita al Registre Mercantil de Barcelona, tom â€¦, foli â€¦, full â€¦"><small>NomÃ©s per a societats. Si ets autÃ²nom, deixa-ho en blanc.</small></label>
         <div class="row">
           <label class="field"><span>Correu de contacte</span><input data-f="config.company.email" type="email" maxlength="120"></label>
-          <label class="field"><span>Telèfon</span><input data-f="config.company.phone" maxlength="30"></label>
+          <label class="field"><span>TelÃ¨fon</span><input data-f="config.company.phone" maxlength="30"></label>
         </div>
       </section>
       <section class="card" data-sec="cfg:compte">
@@ -1950,32 +1985,32 @@
         <form id="pw-form" class="col" autocomplete="off">
           <label class="field"><span>Contrasenya actual</span><input type="password" name="current" autocomplete="current-password" required></label>
           <div class="row">
-            <label class="field"><span>Contrasenya nova</span><input type="password" name="next" autocomplete="new-password" minlength="10" required><small>Mínim 10 caràcters.</small></label>
+            <label class="field"><span>Contrasenya nova</span><input type="password" name="next" autocomplete="new-password" minlength="10" required><small>MÃ­nim 10 carÃ cters.</small></label>
             <label class="field"><span>Repeteix-la</span><input type="password" name="repeat" autocomplete="new-password" minlength="10" required></label>
           </div>
           <button class="btn" type="submit" style="justify-self:start">Canvia la contrasenya</button>
         </form>
       </section>
       <section class="card" data-sec="cfg:pagaments">
-        <h2>Transferències</h2>
-        <p class="muted small">Es mostren al client quan tria pagar per transferència.</p>
+        <h2>TransferÃ¨ncies</h2>
+        <p class="muted small">Es mostren al client quan tria pagar per transferÃ¨ncia.</p>
         <div class="row">
           <label class="field"><span>IBAN</span><input data-f="config.bank.iban" placeholder="ES00 0000 0000 0000 0000 0000" maxlength="40"></label>
           <label class="field"><span>Titular</span><input data-f="config.bank.holder" placeholder="Nom del titular del compte" maxlength="80"></label>
         </div>
       </section>
       <section class="card" data-sec="cfg:pagaments">
-        <h2>Cancel·lacions</h2>
-        <p class="muted small">El client pot cancel·lar ell mateix des de la pàgina de Seguiment, amb un botó, mentre la comanda no tingui etiqueta ni hagi sortit, i dins d'aquest termini després de pagar. Si ho fa, es reemborsa tot l'import a la targeta i et surt un avís al mòbil. Tu pots cancel·lar qualsevol comanda no enviada des de la fitxa de la comanda.</p>
-        <label class="field" style="max-width:260px"><span>Termini per cancel·lar després de pagar</span><div class="prefix" data-suffix="hores"><input data-f="config.cancel.hours" data-type="number" type="number" min="1" max="720" step="1"></div><small>24 = un dia. Les comandes sense pagar sempre es poden cancel·lar.</small></label>
+        <h2>CancelÂ·lacions</h2>
+        <p class="muted small">El client pot cancelÂ·lar ell mateix des de la pÃ gina de Seguiment, amb un botÃ³, mentre la comanda no tingui etiqueta ni hagi sortit, i dins d'aquest termini desprÃ©s de pagar. Si ho fa, es reemborsa tot l'import a la targeta i et surt un avÃ­s al mÃ²bil. Tu pots cancelÂ·lar qualsevol comanda no enviada des de la fitxa de la comanda.</p>
+        <label class="field" style="max-width:260px"><span>Termini per cancelÂ·lar desprÃ©s de pagar</span><div class="prefix" data-suffix="hores"><input data-f="config.cancel.hours" data-type="number" type="number" min="1" max="720" step="1"></div><small>24 = un dia. Les comandes sense pagar sempre es poden cancelÂ·lar.</small></label>
       </section>
       <section class="card" data-sec="cfg:pagaments">
         <h2>Impostos</h2>
-        <label class="field" style="max-width:220px"><span>IVA</span><div class="prefix" data-suffix="%"><input data-f="config.vat" data-type="percent" type="number" min="0" max="50" step="0.5"></div><small>Els preus del catàleg ja l'inclouen.</small></label>
+        <label class="field" style="max-width:220px"><span>IVA</span><div class="prefix" data-suffix="%"><input data-f="config.vat" data-type="percent" type="number" min="0" max="50" step="0.5"></div><small>Els preus del catÃ leg ja l'inclouen.</small></label>
       </section>
-      <div class="note" data-sec="cfg:connexions">Pendent de connectar: correus automàtics als clients i facturació (Verifactu).</div>
+      <div class="note" data-sec="cfg:connexions">Pendent de connectar: correus automÃ tics als clients i facturaciÃ³ (Verifactu).</div>
     </div>`;
-  // Transportistes amb què treballes (Configuració > Enviaments). Els desactivats no surten mai al client.
+  // Transportistes amb quÃ¨ treballes (ConfiguraciÃ³ > Enviaments). Els desactivats no surten mai al client.
   const carrierOn = (name) => !(draft.config.shipping.packlink.disabled || []).some((n) => n.toLowerCase() === String(name).toLowerCase());
   const carrierSwitch = (name) => `<label class="switch" title="${carrierOn(name) ? 'Hi treballes' : 'Desactivat'}"><input type="checkbox" data-carrier="${esc(name)}" ${carrierOn(name) ? 'checked' : ''} aria-label="Treballar amb ${esc(name)}"><i></i></label>`;
   function setCarrier(name, on) {
@@ -1984,11 +2019,11 @@
     draft.config.shipping.packlink.disabled = list;
     markDirty(); paintDisabled();
   }
-  // Llista de transportistes amb un interruptor cadascun: els habituals de Packlink, més els que s'hagin
-  // vist en consultar preus. En obrir la pàgina es consulta Packlink una vegada per completar-la.
+  // Llista de transportistes amb un interruptor cadascun: els habituals de Packlink, mÃ©s els que s'hagin
+  // vist en consultar preus. En obrir la pÃ gina es consulta Packlink una vegada per completar-la.
   const KNOWN_CARRIERS = ['Correos', 'Correos Express', 'CTT Express', 'Dhl Parcel ES', 'KEAVO', 'Mondial Relay', 'SEUR', 'TNT', 'UPS', 'Zeleris'];
   const carrierLabel = (n) => (String(n).toLowerCase() === 'mondial relay' ? 'InPost (Mondial Relay)' : n);
-  const carrierInfo = new Map(); // nom en minúscules -> { name, price, point } de l'última consulta
+  const carrierInfo = new Map(); // nom en minÃºscules -> { name, price, point } de l'Ãºltima consulta
   let carrierAsked = false;
   function rememberCarriers(services) {
     const found = new Map();
@@ -2020,14 +2055,14 @@
     const names = [...all.values()].sort((a, b) => carrierLabel(a).localeCompare(carrierLabel(b)));
     const detail = (n) => {
       const i = carrierInfo.get(n.toLowerCase());
-      return i ? `<small class="muted"> · des de ${eur(i.price)}${i.point ? ' · amb recollida en punt' : ''}</small>` : '';
+      return i ? `<small class="muted"> Â· des de ${eur(i.price)}${i.point ? ' Â· amb recollida en punt' : ''}</small>` : '';
     };
     const off = names.filter((n) => !carrierOn(n)).length;
-    box.innerHTML = `${pk.enabled ? '' : '<div class="note">La llista amb preu real està apagada (més avall, a «Transportistes amb preu real»): ara el client no veu cap transportista.</div>'}
-      <p class="small"><b>${names.length - off}</b> activats · ${off} apagats</p>
-      <div class="carrier-list">${names.map((n) => `<div class="carrier-row">${carrierSwitch(n)}<span>${esc(carrierLabel(n))}${detail(n)}</span><button type="button" class="link-btn" data-only="${esc(n)}">Només aquest</button></div>`).join('')}</div>
+    box.innerHTML = `${pk.enabled ? '' : '<div class="note">La llista amb preu real estÃ  apagada (mÃ©s avall, a Â«Transportistes amb preu realÂ»): ara el client no veu cap transportista.</div>'}
+      <p class="small"><b>${names.length - off}</b> activats Â· ${off} apagats</p>
+      <div class="carrier-list">${names.map((n) => `<div class="carrier-row">${carrierSwitch(n)}<span>${esc(carrierLabel(n))}${detail(n)}</span><button type="button" class="link-btn" data-only="${esc(n)}">NomÃ©s aquest</button></div>`).join('')}</div>
       <p style="margin:10px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-all-on>Activa'ls tots</button></p>
-      ${carrierInfo.size ? '<p class="muted small">Els preus que es veuen són d\'exemple (5 kg a Barcelona).</p>' : ''}`;
+      ${carrierInfo.size ? '<p class="muted small">Els preus que es veuen sÃ³n d\'exemple (5 kg a Barcelona).</p>' : ''}`;
     $$('[data-carrier]', box).forEach((c) => c.addEventListener('change', () => setCarrier(c.dataset.carrier, c.checked)));
     $$('[data-only]', box).forEach((b) => b.addEventListener('click', () => {
       pk.disabled = names.filter((n) => n.toLowerCase() !== b.dataset.only.toLowerCase());
@@ -2035,20 +2070,20 @@
     }));
     $('[data-all-on]', box).addEventListener('click', () => { pk.disabled = []; markDirty(); paintDisabled(); });
   }
-  // Diu en una frase què veurà el client amb els interruptors i preus d'ara.
+  // Diu en una frase quÃ¨ veurÃ  el client amb els interruptors i preus d'ara.
   function paintFlatStatus() {
     const box = $('#flat-status'); if (!box) return;
     const s = draft.config.shipping; const f = s.flat;
     const live = s.zones.filter((z) => z.enabled);
     const missing = live.filter((z) => !((f.standard && Number(z.flatStd) > 0) || (f.express && Number(z.flatExp) > 0)));
-    const names = [f.standard && 'estàndard', f.express && 'ràpid'].filter(Boolean);
+    const names = [f.standard && 'estÃ ndard', f.express && 'rÃ pid'].filter(Boolean);
     const normal = s.packlink.enabled ? 'la llista de transportistes amb preu real' : 'les tarifes per pes';
     box.innerHTML = !names.length ? `<b>Apagat.</b> El client veu ${normal}.`
       : missing.length === live.length ? `<b>Falten els preus.</b> Escriu-los a la taula; mentrestant el client veu ${normal}.`
-      : `<b>Activat:</b> el client veu l'enviament ${names.join(' i ')} amb el teu preu.${missing.length ? ` Sense preu a ${missing.map((z) => esc(z.name)).join(', ')}: allà veu ${normal}.` : ''}`;
-    // Si l'estàndard i el ràpid surten amb la mateixa data, el ràpid no té sentit per al client.
+      : `<b>Activat:</b> el client veu l'enviament ${names.join(' i ')} amb el teu preu.${missing.length ? ` Sense preu a ${missing.map((z) => esc(z.name)).join(', ')}: allÃ  veu ${normal}.` : ''}`;
+    // Si l'estÃ ndard i el rÃ pid surten amb la mateixa data, el rÃ pid no tÃ© sentit per al client.
     const same = f.standard && f.express && live.filter((z) => Number(z.flatStd) > 0 && Number(z.flatExp) > 0 && Number(z.days?.[1]) <= 1);
-    if (same && same.length) box.innerHTML += `<br><b>Atenció:</b> a ${same.map((z) => esc(z.name)).join(', ')} l'estàndard i el ràpid mostren la mateixa data d'entrega. A «Dies d'entrega» (més avall) posa més dies a l'estàndard, per exemple de 2 a 3.`;
+    if (same && same.length) box.innerHTML += `<br><b>AtenciÃ³:</b> a ${same.map((z) => esc(z.name)).join(', ')} l'estÃ ndard i el rÃ pid mostren la mateixa data d'entrega. A Â«Dies d'entregaÂ» (mÃ©s avall) posa mÃ©s dies a l'estÃ ndard, per exemple de 2 a 3.`;
   }
   BINDS.configuracio = () => {
     bindFields($('#main'), draft);
@@ -2069,13 +2104,13 @@
     $('#pl-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target; const out = $('#pl-result'); const btn = $('button', f);
-      const [l, w, h] = f.dims.value.split(/[x×*; ]+/).map(Number);
-      btn.disabled = true; out.innerHTML = '<p class="muted">Consultant Packlink…</p>';
+      const [l, w, h] = f.dims.value.split(/[xÃ—*; ]+/).map(Number);
+      btn.disabled = true; out.innerHTML = '<p class="muted">Consultant Packlinkâ€¦</p>';
       try {
         const r = await BE.packlinkPrices({ country: f.country.value, zip: f.zip.value, kg: Number(f.kg.value), l, w, h });
         const m = r.margin;
         {
-          // Recorda els transportistes que han sortit perquè quedin a la llista fixa.
+          // Recorda els transportistes que han sortit perquÃ¨ quedin a la llista fixa.
           const pk = draft.config.shipping.packlink;
           const before = (pk.seen || []).length;
           pk.seen = [...new Set([...(pk.seen || []), ...r.services.map((s) => s.carrier).filter(Boolean)])];
@@ -2083,10 +2118,10 @@
         }
         rememberCarriers(r.services);
         paintDisabled();
-        const rows = r.services.map((s, i) => `<tr style="cursor:default"><td>${carrierSwitch(s.carrier)}</td><td>${esc(s.carrier)}${i === 0 ? ' <span class="badge badge-ok">Més barat</span>' : ''}</td><td>${esc(s.name)}</td><td>${s.hours ? (s.hours < 48 ? `${s.hours} h` : `${Math.round(s.hours / 24)} dies`) : esc(s.time) || '—'}</td><td>${eur(s.total)}${s.base ? `<br><span class="muted small">${eur(s.base)} + IVA ${eur(s.tax)}</span>` : ''}</td><td><b>${eur(s.client)}</b></td></tr>`).join('');
+        const rows = r.services.map((s, i) => `<tr style="cursor:default"><td>${carrierSwitch(s.carrier)}</td><td>${esc(s.carrier)}${i === 0 ? ' <span class="badge badge-ok">MÃ©s barat</span>' : ''}</td><td>${esc(s.name)}</td><td>${s.hours ? (s.hours < 48 ? `${s.hours} h` : `${Math.round(s.hours / 24)} dies`) : esc(s.time) || 'â€”'}</td><td>${eur(s.total)}${s.base ? `<br><span class="muted small">${eur(s.base)} + IVA ${eur(s.tax)}</span>` : ''}</td><td><b>${eur(s.client)}</b></td></tr>`).join('');
         out.onchange = (ev) => { const c = ev.target.closest('[data-carrier]'); if (c) setCarrier(c.dataset.carrier, c.checked); };
-        out.innerHTML = r.services.length ? `<div style="overflow-x:auto"><table class="list"><thead><tr><th>Hi treballo</th><th>Transportista</th><th>Servei</th><th>Trànsit</th><th>Cobra Packlink</th><th>Pagaria el client</th></tr></thead><tbody>${rows}</tbody></table></div>
-          <p class="muted small">Paquet de ${r.parcel.kg} kg i ${r.parcel.length}×${r.parcel.width}×${r.parcel.height} cm. Marge actual: ${m.pct}% + ${eur(m.fixed)}${m.addVat ? ' i IVA afegit' : ''}. «Pagaria el client» és el que veuria al pagament. La botiga només ensenya els 6 més barats dels que tinguis activats. Els canvis dels interruptors s'apliquen en prémer «Desa» a la barra de sota.</p>` : '<p class="muted">Cap transportista disponible per a aquest destí i paquet.</p>';
+        out.innerHTML = r.services.length ? `<div style="overflow-x:auto"><table class="list"><thead><tr><th>Hi treballo</th><th>Transportista</th><th>Servei</th><th>TrÃ nsit</th><th>Cobra Packlink</th><th>Pagaria el client</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <p class="muted small">Paquet de ${r.parcel.kg} kg i ${r.parcel.length}Ã—${r.parcel.width}Ã—${r.parcel.height} cm. Marge actual: ${m.pct}% + ${eur(m.fixed)}${m.addVat ? ' i IVA afegit' : ''}. Â«Pagaria el clientÂ» Ã©s el que veuria al pagament. La botiga nomÃ©s ensenya els 6 mÃ©s barats dels que tinguis activats. Els canvis dels interruptors s'apliquen en prÃ©mer Â«DesaÂ» a la barra de sota.</p>` : '<p class="muted">Cap transportista disponible per a aquest destÃ­ i paquet.</p>';
       } catch (err) { out.innerHTML = ''; handle(err); }
       btn.disabled = false;
     });
@@ -2109,7 +2144,7 @@
     });
   };
 
-  // ----- Avisos al mòbil (Web Push) -----
+  // ----- Avisos al mÃ²bil (Web Push) -----
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const keyBytes = (b64) => {
     const t = b64.replace(/-/g, '+').replace(/_/g, '/');
@@ -2119,7 +2154,7 @@
     const ua = navigator.userAgent;
     const os = isIOS() ? 'iPhone' : /android/i.test(ua) ? 'Android' : /windows/i.test(ua) ? 'Windows' : /mac/i.test(ua) ? 'Mac' : 'Ordinador';
     const br = /edg\//i.test(ua) ? 'Edge' : /firefox/i.test(ua) ? 'Firefox' : /chrome|crios/i.test(ua) ? 'Chrome' : /safari/i.test(ua) ? 'Safari' : '';
-    return `${os}${br ? ` · ${br}` : ''}${isApp() ? ' (app)' : ''}`;
+    return `${os}${br ? ` Â· ${br}` : ''}${isApp() ? ' (app)' : ''}`;
   }
   async function currentSub() {
     const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 4000))]);
@@ -2131,25 +2166,25 @@
     if (!box) return;
     const say = (html) => { box.innerHTML = html; };
     if (!BE.push) return say('<p class="muted small">Els avisos funcionen amb la botiga a Supabase.</p>');
-    if (!BE.pushReady) return say('<div class="note">Per activar-los cal executar <b>supabase/04-avisos.sql</b> i tornar a pujar la funció <b>botiga</b> (vegeu LLANCAMENT.md).</div>');
+    if (!BE.pushReady) return say('<div class="note">Per activar-los cal executar <b>supabase/04-avisos.sql</b> i tornar a pujar la funciÃ³ <b>botiga</b> (vegeu LLANCAMENT.md).</div>');
     if (!pushSupported()) {
       return say(isIOS() && !isApp()
-        ? '<p class="small">Primer instal·la el panell a la pantalla d\'inici (a sota) i obre\'l des d\'allà. Després torna aquí per activar els avisos.</p>'
+        ? '<p class="small">Primer instalÂ·la el panell a la pantalla d\'inici (a sota) i obre\'l des d\'allÃ . DesprÃ©s torna aquÃ­ per activar els avisos.</p>'
         : '<p class="muted small">Aquest navegador no permet avisos. Prova amb Chrome, Edge o Safari actualitzats.</p>');
     }
     if (Notification.permission === 'denied') {
-      return say('<p class="small"><span class="badge badge-bad">Bloquejats</span> Has bloquejat els avisos per a aquesta web. Torna\'ls a permetre a la configuració del navegador (o de l\'app) i recarrega.</p>');
+      return say('<p class="small"><span class="badge badge-bad">Bloquejats</span> Has bloquejat els avisos per a aquesta web. Torna\'ls a permetre a la configuraciÃ³ del navegador (o de l\'app) i recarrega.</p>');
     }
     const sub = await currentSub().catch(() => null);
     if (sub) {
       say(`<p class="small"><span class="badge badge-ok">Activats en aquest dispositiu</span></p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="push-test" type="button">Envia un avís de prova</button><button class="btn btn-ghost" id="push-off" type="button">Desactiva'ls aquí</button></div>`);
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="push-test" type="button">Envia un avÃ­s de prova</button><button class="btn btn-ghost" id="push-off" type="button">Desactiva'ls aquÃ­</button></div>`);
       $('#push-test').addEventListener('click', async (e) => {
         e.target.disabled = true;
         try {
           await BE.push.save(sub.toJSON(), deviceName()); // per si el servidor l'havia oblidat
           const r = await BE.push.test();
-          toast(`Avís enviat a ${r.sent} de ${r.devices} dispositius.`);
+          toast(`AvÃ­s enviat a ${r.sent} de ${r.devices} dispositius.`);
         } catch (err) { handle(err); } finally { e.target.disabled = false; }
       });
       $('#push-off').addEventListener('click', async () => {
@@ -2162,7 +2197,7 @@
     }
     say('<button class="btn" id="push-on" type="button">Activa els avisos en aquest dispositiu</button>');
     $('#push-on').addEventListener('click', async (e) => {
-      e.target.disabled = true; e.target.textContent = 'Activant…';
+      e.target.disabled = true; e.target.textContent = 'Activantâ€¦';
       try {
         if (await Notification.requestPermission() !== 'granted') throw new Error('Cal permetre els avisos quan el navegador ho pregunta.');
         const key = await BE.push.key();

@@ -63,7 +63,10 @@
     // Producte principal + les seves mides, de petita a gran.
     family(p) {
       const main = p.variantOf || p.id;
-      return DATA.products.filter((x) => x.id === main || x.variantOf === main).sort((a, b) => (a.weight || 0) - (b.weight || 0) || a.price - b.price);
+      const list = DATA.products.filter((x) => x.id === main || x.variantOf === main);
+      const type = (list.find((x) => x.id === main) || {}).variantType;
+      // Colors: l'ordre del panell; pes i quantitat: de petit a gran.
+      return type === 'color' ? list : list.sort((a, b) => (a.weight || 0) - (b.weight || 0) || a.price - b.price);
     },
     bySlug: (slug) => DATA.products.find((p) => p.slug === slug),
     byId: (id) => DATA.products.find((p) => p.id === id),
@@ -305,8 +308,8 @@
           score.set(r, (score.get(r) || 0) + 10 / (i + 1) + 3 - j);
         });
       });
-      const picked = [...score.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => catalog.byId(id)).filter(Boolean);
-      const fill = DATA.products.filter((p) => !owned.has(p.id) && !picked.includes(p));
+      const picked = [...score.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => catalog.byId(id)).filter((p) => p && !p.variantOf);
+      const fill = DATA.products.filter((p) => !p.variantOf && !owned.has(p.id) && !picked.includes(p));
       return [...picked, ...fill].slice(0, limit);
     },
     personalised: () => cart.lines.length > 0 || history.seen().length > 0,
@@ -319,7 +322,7 @@
       const ids = [...new Set(cart.lines.flatMap((l) => catalog.byId(l.id)?.related || []))].filter((x) => !owned.has(x));
       return ids.map(catalog.byId).filter(Boolean).slice(0, limit);
     },
-    volumeDeals: () => DATA.products.filter((p) => p.tiers && p.tiers.length),
+    volumeDeals: () => [...new Set(DATA.products.filter((p) => p.tiers && p.tiers.length).map((p) => p.variantOf || p.id))].map(catalog.byId).filter(Boolean),
     // Data estimada d'arribada: 2 dies laborables (comanda abans de les 13 h).
     deliveryDate(from = new Date()) {
       const d = new Date(from);
