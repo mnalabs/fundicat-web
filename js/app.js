@@ -437,7 +437,7 @@
     const alias = Object.keys(SEO_SLUGS).find((id) => SEO_SLUGS[id] === slug);
     const p = catalog.bySlug(slug) || (alias && catalog.byId(alias));
     if (!p) return views.notFound();
-    const related = catalog.list().filter((x) => x.id !== p.id).slice(0, 4);
+    const related = catalog.list().filter((x) => x.id !== (p.variantOf || p.id) && x.id !== p.id).slice(0, 4); // mai la mateixa sorra repetida a sota
     const tiers = p.tiers || [];
     const family = catalog.family(p);
     const kgOf = (x) => { const k = /(\d+(?:[.,]\d+)?)\s*kg/i.exec(x.variant || ''); return k ? parseFloat(k[1].replace(',', '.')) : 0; };
@@ -1576,9 +1576,11 @@
     if (!b) return;
     const p = catalog.bySlug(b.dataset.share);
     if (!p) return;
-    const url = `${location.origin}/#/producte/${SEO_SLUGS[p.id] || p.slug}`;
+    // Sempre es comparteix l'únic anunci (el principal), amb totes les variants a dins.
+    const main = (p.variantOf && catalog.byId(p.variantOf)) || p;
+    const url = `${location.origin}/#/producte/${SEO_SLUGS[main.id] || main.slug}`;
     try {
-      if (navigator.share) { await navigator.share({ title: fullName(p), text: p.short, url }); return; }
+      if (navigator.share) { await navigator.share({ title: catalog.family(p).length > 1 ? main.name : fullName(p), text: p.short, url }); return; }
       await navigator.clipboard.writeText(url);
       toast(t('Enllaç copiat.'));
     } catch (err) {

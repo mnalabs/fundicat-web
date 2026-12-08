@@ -1,18 +1,29 @@
 // Service worker de la botiga: fa que s'obri ràpid des de la pantalla d'inici
 // i que es pugui consultar sense connexió (amb l'últim catàleg descarregat).
 // El panell d'administració i l'API privada no es desen mai a la memòria cau.
-const CACHE = 'fundicat-v42';
+const CACHE = 'fundicat-v43';
 const SHELL = [
   '/', '/css/styles.css', '/js/i18n.js', '/js/config.js', '/js/boot.js', '/js/shipping.js', '/js/legal.js', '/js/account.js', '/js/store.js', '/js/app.js',
   '/manifest.webmanifest', '/marca/favicon.svg', '/marca/icon-192.png', '/marca/icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // «reload»: sense això el navegador pot omplir la memòria nova amb fitxers vells que encara guarda.
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter((k) => k !== CACHE);
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    if (!old.length) return;
+    // Hi havia una versió anterior: les pàgines obertes de la botiga es recarreguen soles
+    // (menys el panell, la cistella i el pagament, per no perdre res del que s'està escrivint).
+    const wins = await self.clients.matchAll({ type: 'window' });
+    wins.filter((w) => !/\/admin\.html|#\/(checkout|cistella|comanda|compte|contacte|servei|a-mida|factura)/.test(w.url))
+      .forEach((w) => w.navigate(w.url).catch(() => {}));
+  })());
 });
 
 const isPrivate = (url) => url.pathname.startsWith('/api/admin') || url.pathname === '/admin.html' || url.pathname === '/admin.webmanifest' || url.pathname.startsWith('/js/admin') || url.pathname.startsWith('/css/admin');
@@ -33,7 +44,18 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.pathname.startsWith('/api/')) return;
 
-  // Fitxers estàtics i imatges: la còpia a l'instant i s'actualitza de fons.
+  // El codi (JS i CSS): sempre la versió publicada; la còpia només sense connexió.
+  // Així cap mòbil es queda amb la botiga vella ni barreja fitxers de dues versions.
+  if (/\.(js|css|webmanifest)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req.url, { cache: 'no-cache' })
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
+
+  // Imatges i la resta: la còpia a l'instant i s'actualitza de fons.
   e.respondWith(
     caches.match(req).then((hit) => {
       const fresh = fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; }).catch(() => hit);

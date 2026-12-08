@@ -809,10 +809,11 @@ body.lb-open { overflow: hidden; }
 .sand-home li a { display: flex; justify-content: space-between; gap: 16px; padding: 16px 2px; border-bottom: 1px solid var(--line, #d2d2d7); }
 .sand-home li a b { white-space: nowrap; }
 .sand-page { max-width: 880px; }
-.sand-formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.sand-formats a { display: grid; gap: 8px; align-content: start; background: var(--alt); border-radius: var(--r); padding: 16px; }
-.sand-formats img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); background: #fff; }
-.sand-formats b { color: var(--ink); }
+.sand-one { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; background: var(--alt); border-radius: var(--r); padding: 16px; margin-bottom: 12px; }
+.sand-one img { display: block; width: 220px; max-width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); background: #fff; }
+.sand-one > div { flex: 1; min-width: 240px; }
+.sand-one b { color: var(--ink); font-size: 1.2rem; }
+.sand-one p { margin: 6px 0 0; color: var(--ink); }
 .seo-img { max-width: 420px; width: 100%; height: auto; border-radius: var(--r); }
 @media (max-width: 734px) { .sand-home { grid-template-columns: 1fr; } }
 

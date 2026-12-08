@@ -184,7 +184,13 @@
   const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONS[k]}</svg>`;
 
   function route() {
-    const [section = 'inici', id] = location.hash.replace(/^#\/?/, '').split('/');
+    let [section = 'inici', id] = location.hash.replace(/^#\/?/, '').split('/');
+    // Les mides no són productes a part: qualsevol enllaç a una mida obre el producte (menys els colors, que tenen fotos pròpies).
+    if (section === 'productes' && draft) {
+      const child = draft.products.find((p) => p.id === id);
+      const parent = child?.variantOf && draft.products.find((p) => p.id === child.variantOf);
+      if (parent && parent.variantType !== 'color') id = parent.id;
+    }
     return { section, id };
   }
   function findItem(r) {
@@ -619,11 +625,14 @@
     ['out', 'Sense estoc', (p) => p.status === 'active' && p.stock <= 0], ['low', 'Estoc baix', (p) => p.status === 'active' && p.stock > 0 && p.stock < 10],
     ['ship', 'Sense pes o mides', (p) => p.status === 'active' && !shipReady(p)], ['photo', 'Sense foto', (p) => p.status === 'active' && !(p.images || []).length],
   ];
+  // Un producte amb variants és una sola fila: les mides es gestionen dins la seva fitxa.
+  const familyRows = (p) => [p, ...draft.products.filter((x) => x.variantOf === p.id)];
+  const mainProducts = () => draft.products.filter((p) => !p.variantOf || !draft.products.some((x) => x.id === p.variantOf));
   function productList() {
     const q = ui.productQuery.toLowerCase();
     const test = (PRODUCT_FILTERS.find(([k]) => k === ui.productFilter) || PRODUCT_FILTERS[0])[2];
     const sold = sold30();
-    const list = draft.products.filter((p) => test(p) && (!ui.productCat || p.category === ui.productCat) && (!q || `${p.name} ${p.variant} ${p.sku}`.toLowerCase().includes(q)));
+    const list = mainProducts().filter((p) => familyRows(p).some(test) && (!ui.productCat || p.category === ui.productCat) && (!q || familyRows(p).some((x) => `${x.name} ${x.variant} ${x.sku}`.toLowerCase().includes(q))));
     const by = { name: (a, b) => a.name.localeCompare(b.name, 'ca'), stock: (a, b) => a.stock - b.stock, price: (a, b) => b.price - a.price, sold: (a, b) => (sold.get(b.id) || 0) - (sold.get(a.id) || 0) }[ui.productSort];
     return { list: by ? [...list].sort(by) : list, sold };
   }
@@ -643,7 +652,7 @@
           <div class="kpi"><span>Venuts (30 dies)</span><b>${units(periodData(30).now)}</b><small>unitats</small></div>
         </div>
         <div class="card card-flush">
-          <div class="toolbar"><div class="filters">${PRODUCT_FILTERS.map(([k, l, f]) => { const n = draft.products.filter(f).length; return n || k === 'all' || k === ui.productFilter ? `<button data-filter="${k}" class="${ui.productFilter === k ? 'is-on' : ''}">${l} (${n})</button>` : ''; }).join('')}</div></div>
+          <div class="toolbar"><div class="filters">${PRODUCT_FILTERS.map(([k, l, f]) => { const n = mainProducts().filter((p) => familyRows(p).some(f)).length; return n || k === 'all' || k === ui.productFilter ? `<button data-filter="${k}" class="${ui.productFilter === k ? 'is-on' : ''}">${l} (${n})</button>` : ''; }).join('')}</div></div>
           <div class="toolbar">
             <input type="search" id="pq" placeholder="Cerca per nom, variant o referència" value="${esc(ui.productQuery)}">
             <select id="pcat" class="tool-select" aria-label="Categoria">${opt('', 'Totes les categories', ui.productCat)}${draft.categories.map((c) => opt(c.id, c.name, ui.productCat)).join('')}</select>
@@ -658,20 +667,25 @@
           ${list.length ? `
           <table class="list">
             <thead><tr><th class="check"><input type="checkbox" id="pick-all" aria-label="Selecciona'ls tots" ${picked === list.length ? 'checked' : ''}></th><th>Producte</th><th class="hide-sm">Estat</th><th class="num">Estoc</th><th class="num">Preu</th><th class="num hide-sm">Venuts 30 d</th><th class="hide-sm"></th></tr></thead>
-            <tbody>${list.map((p) => `
+            <tbody>${list.map((p) => {
+              const fam = familyRows(p); const many = fam.length > 1;
+              const sizes = many ? [...fam].sort((a, b) => (Number(a.weight) || 0) - (Number(b.weight) || 0) || a.price - b.price) : [];
+              const stock = sum(fam, (x) => x.stock);
+              return `
               <tr data-href="#/productes/${esc(p.id)}">
                 <td class="check"><input type="checkbox" data-pick="${esc(p.id)}" aria-label="Selecciona ${esc(p.name)}" ${ui.selected.has(p.id) ? 'checked' : ''}></td>
-                <td><a class="pname" href="#/productes/${esc(p.id)}" style="color:inherit;text-decoration:none">${thumb(p)}<span>${esc(p.name)}<small>${esc(p.variant)} · ${esc(categoryName(p.category))}</small></span></a></td>
-                <td class="hide-sm">${statusBadge(p)}${p.status === 'active' && !shipReady(p) ? ' <span class="badge badge-warn">Sense pes o mides</span>' : ''}</td>
-                <td class="num"><input class="cell ${p.stock < 10 ? 'is-low' : ''}" type="number" min="0" step="1" value="${p.stock}" data-cell="stock" data-id="${esc(p.id)}" aria-label="Estoc de ${esc(p.name)}"></td>
-                <td class="num"><input class="cell" type="number" min="0" step="0.01" value="${p.price}" data-cell="price" data-id="${esc(p.id)}" aria-label="Preu de ${esc(p.name)}"></td>
-                <td class="num hide-sm">${sold.get(p.id) || 0}</td>
+                <td><a class="pname" href="#/productes/${esc(p.id)}" style="color:inherit;text-decoration:none">${thumb(p)}<span>${esc(p.name)}<small>${many ? `${fam.length} variants: ${sizes.map((x) => `${esc(x.variant)}${x.status === 'active' ? '' : ' (esborrany)'}`).join(', ')}` : esc(p.variant)} · ${esc(categoryName(p.category))}</small></span></a></td>
+                <td class="hide-sm">${statusBadge(p)}${fam.some((x) => x.status === 'active' && !shipReady(x)) ? ' <span class="badge badge-warn">Sense pes o mides</span>' : ''}</td>
+                <td class="num">${many ? `<span class="${fam.some((x) => x.status === 'active' && x.stock < 10) ? 'low' : ''}">${stock}</span>` : `<input class="cell ${p.stock < 10 ? 'is-low' : ''}" type="number" min="0" step="1" value="${p.stock}" data-cell="stock" data-id="${esc(p.id)}" aria-label="Estoc de ${esc(p.name)}">`}</td>
+                <td class="num">${many ? `<span class="muted small">des de</span> ${eur(Math.min(...fam.map((x) => x.price)))}` : `<input class="cell" type="number" min="0" step="0.01" value="${p.price}" data-cell="price" data-id="${esc(p.id)}" aria-label="Preu de ${esc(p.name)}">`}</td>
+                <td class="num hide-sm">${sum(fam, (x) => sold.get(x.id) || 0)}</td>
                 <td class="hide-sm num"><button type="button" class="btn btn-plain" data-dup="${esc(p.id)}">Duplica</button></td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
             </tbody>
           </table>` : '<div class="empty">Cap producte coincideix amb la cerca.</div>'}
         </div>
-        <p class="muted small">Pots canviar l'estoc i el preu directament a la taula. Després prem «Desa» a dalt.</p>
+        <p class="muted small">Pots canviar l'estoc i el preu directament a la taula (els productes amb variants, obrint-los). Després prem «Desa» a dalt.</p>
       </div>`;
   };
   function bindProductList() {
@@ -690,7 +704,7 @@
     $$('[data-pick]').forEach((el) => el.addEventListener('change', () => { ui.selected[el.checked ? 'add' : 'delete'](el.dataset.pick); render(); }));
     $('#pick-all')?.addEventListener('change', (e) => { ui.selected.clear(); if (e.target.checked) productList().list.forEach((p) => ui.selected.add(p.id)); render(); });
     $$('[data-do]').forEach((b) => b.addEventListener('click', () => {
-      const chosen = productList().list.filter((p) => ui.selected.has(p.id));
+      const chosen = productList().list.filter((p) => ui.selected.has(p.id)).flatMap(familyRows); // també les seves variants
       const what = b.dataset.do;
       if (what === 'price') {
         const pct = Number($('#bulk-pct').value);
@@ -717,7 +731,7 @@
     $('#products-csv').addEventListener('click', () => {
       const sold = sold30();
       downloadCsv('productes', ['Referència', 'Producte', 'Variant', 'Categoria', 'Estat', 'Estoc', 'Preu', 'Venuts 30 dies'],
-        productList().list.map((p) => [p.sku, p.name, p.variant, categoryName(p.category), p.status === 'active' ? 'Actiu' : 'Esborrany', p.stock, csvNum(p.price), sold.get(p.id) || 0]));
+        productList().list.flatMap(familyRows).map((p) => [p.sku, p.name, p.variant, categoryName(p.category), p.status === 'active' ? 'Actiu' : 'Esborrany', p.stock, csvNum(p.price), sold.get(p.id) || 0]));
     });
   }
 
@@ -741,7 +755,7 @@
           <label class="field vlabel"><span>${x.id === main.id ? 'Variant principal' : 'Variant'}</span><input type="text" maxlength="60" value="${esc(x.variant || '')}" placeholder="${esc(hint)}" data-vtext="variant" data-id="${esc(x.id)}"></label>
           ${num('Preu €', 'price', x, '0.01')}
           ${num('Estoc', 'stock', x, '1')}
-          <a class="btn btn-plain" href="#/productes/${esc(x.id)}">${x.id === p.id ? 'Editant' : 'Edita'}</a>
+          ${type === 'color' ? `<a class="btn btn-plain" href="#/productes/${esc(x.id)}">${x.id === p.id ? 'Editant' : 'Fotos'}</a>` : ''}
         </div>
         <details class="vmore"><summary>Enviament, referència i estat${x.status === 'active' ? '' : ' · <b>esborrany</b>'}</summary>
           <div class="vgrid">
@@ -749,11 +763,14 @@
             ${dim('l', x)}${dim('w', x)}${dim('h', x)}
             <label class="field"><span>Referència (SKU)</span><input type="text" maxlength="80" value="${esc(x.sku || '')}" data-vtext="sku" data-id="${esc(x.id)}"></label>
             <label class="field"><span>Cartell (Més venut, En oferta…)</span><input type="text" maxlength="40" value="${esc(x.badge || '')}" data-vtext="badge" data-id="${esc(x.id)}"></label>
+            <label class="field"><span>Descompte per quantitat (unitats=%)</span><input type="text" maxlength="80" placeholder="2=5, 5=8" value="${esc((x.tiers || []).map((t) => `${t.min}=${Math.round(t.off * 1000) / 10}`).join(', '))}" data-vtiers data-id="${esc(x.id)}"></label>
+            <label class="field"><span>Voluminós (va per agència)</span><select data-vover data-id="${esc(x.id)}"><option value="" ${x.oversize ? '' : 'selected'}>No</option><option value="1" ${x.oversize ? 'selected' : ''}>Sí</option></select></label>
+            ${x.oversize ? num('Preu d\'enviament fix €', 'shipFixed', x, '0.05') : ''}
             ${type === 'color' ? `<label class="field"><span>Color (mostra)</span><input type="color" value="${esc(x.swatch || '#cccccc')}" data-vtext="swatch" data-id="${esc(x.id)}"></label>` : ''}
             <label class="field"><span>Estat</span><select data-vtext="status" data-id="${esc(x.id)}"><option value="active" ${x.status === 'active' ? 'selected' : ''}>Actiu</option><option value="draft" ${x.status === 'active' ? '' : 'selected'}>Esborrany</option></select></label>
             ${x.id === main.id ? '' : `<button type="button" class="btn btn-plain" data-vdel="${esc(x.id)}">Elimina aquesta variant</button>`}
           </div>
-          <p class="muted small">Les fotos d'aquesta variant s'afegeixen a la seva fitxa (botó Edita). L'enviament es calcula sol amb el pes i la caixa.</p>
+          <p class="muted small">${type === 'color' ? 'Les fotos de cada color s\'afegeixen amb el botó Fotos.' : 'Les fotos són les del producte, a «Multimèdia».'} L'enviament es calcula sol amb el pes i la caixa.</p>
         </details>
       </div>`).join('');
     return `<section class="card" data-sec="prod:general">
@@ -932,6 +949,17 @@
       markDirty(); mirror(x, el.dataset.vtext, el.value);
       if (el.dataset.vtext === 'status') render();
     }));
+    $$('[data-vtiers]', main).forEach((el) => el.addEventListener('input', () => {
+      const x = draft.products.find((y) => y.id === el.dataset.id);
+      if (!x) return;
+      x.tiers = [...el.value.matchAll(/(\d+)\s*=\s*(\d+(?:[.,]\d+)?)/g)].map((m) => ({ min: Math.max(2, +m[1]), off: Math.min(0.9, +m[2].replace(',', '.') / 100) })).filter((t) => t.off > 0).sort((a, b) => a.min - b.min);
+      markDirty();
+    }));
+    $$('[data-vover]', main).forEach((el) => el.addEventListener('change', () => {
+      const x = draft.products.find((y) => y.id === el.dataset.id);
+      if (!x) return;
+      x.oversize = !!el.value; markDirty(); render();
+    }));
     $('[data-vtype]', main)?.addEventListener('change', (e) => { mainOf().variantType = e.target.value || undefined; markDirty(); render(); });
     $$('[data-vdel]', main).forEach((b) => b.addEventListener('click', () => {
       if (!confirm('Vols eliminar aquesta variant? Es perd del tot en desar.')) return;
@@ -948,7 +976,7 @@
       draft.products.splice(draft.products.indexOf(base) + 1, 0, copy);
       markDirty();
       toast('Variant afegida com a esborrany. Posa-hi el nom, el preu i el pes, i activa-la.');
-      location.hash = `#/productes/${copy.id}`;
+      render();
     });
     bindTabs(main);
     bindSecTabs(main);
@@ -1008,9 +1036,10 @@
     });
 
     $('#delete').addEventListener('click', () => {
-      if (!confirm(`Vols eliminar "${p.name}"? Quan desis, desapareixerà de la botiga.`)) return;
-      draft.products = draft.products.filter((x) => x.id !== p.id);
-      draft.products.forEach((x) => { x.related = (x.related || []).filter((r) => r !== p.id); });
+      const gone = draft.products.filter((x) => x.id === p.id || x.variantOf === p.id).map((x) => x.id);
+      if (!confirm(`Vols eliminar "${p.name}"${gone.length > 1 ? ' i totes les seves variants' : ''}? Quan desis, desapareixerà de la botiga.`)) return;
+      draft.products = draft.products.filter((x) => !gone.includes(x.id));
+      draft.products.forEach((x) => { x.related = (x.related || []).filter((r) => !gone.includes(r)); });
       markDirty();
       location.hash = '#/productes';
     });

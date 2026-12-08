@@ -115,16 +115,17 @@ async function main() {
   const alternates = (kind, key, available) => LANGS.filter((l) => available(l)).map((l) => ({ lang: l, url: SITE + urlOf(l, kind, key) }));
 
   // ---- Envoltori comú: la botiga amb el cap i el text preescrit ----
-  function page({ lang, kind, key, title, description, body, jsonld = [], image, noindexSpa = false }) {
-    const url = SITE + urlOf(lang, kind, key);
-    const alts = alternates(kind, key, () => true);
+  function page({ lang, kind, key, title, description, body, jsonld = [], image, noindexSpa = false, mainKey }) {
+    // Una variant apunta a la pàgina del producte principal: Google en veu una de sola.
+    const url = SITE + urlOf(lang, kind, mainKey || key);
+    const alts = alternates(kind, mainKey || key, () => true);
     const head = [
       `<title>${esc(title)}</title>`,
       `<meta name="description" content="${esc(description)}">`,
       '<meta name="robots" content="index, follow, max-image-preview:large">',
       `<link rel="canonical" href="${url}">`,
       ...alts.map((a) => `<link rel="alternate" hreflang="${a.lang}" href="${a.url}">`),
-      `<link rel="alternate" hreflang="x-default" href="${SITE + urlOf('es', kind, key)}">`,
+      `<link rel="alternate" hreflang="x-default" href="${SITE + urlOf('es', kind, mainKey || key)}">`,
       '<meta property="og:type" content="website">',
       '<meta property="og:site_name" content="Fundicat">',
       `<meta property="og:title" content="${esc(title)}">`,
@@ -145,7 +146,7 @@ async function main() {
     if (!html.includes('<base href="/">') || !html.includes(body.slice(0, 20))) throw new Error('El motlle de index.html ha canviat: revisa tools/build-seo.js');
     const rel = urlOf(lang, kind, key).replace(/^\//, '') + 'index.html';
     write(rel, html);
-    sitemap.push({ kind, key, lang });
+    if (!mainKey) sitemap.push({ kind, key, lang });
   }
 
   const org = {
@@ -163,6 +164,13 @@ async function main() {
     const L = content.landing[lang];
     const seg = content.paths[lang];
 
+    // Variants: a les llistes surt un sol anunci per producte («Des de») i les mides a dins.
+    const familyOf = (p) => D.products.filter((x) => x.id === (p.variantOf || p.id) || x.variantOf === (p.variantOf || p.id)).sort((a, b) => a.price - b.price);
+    const mains = (list) => list.filter((p) => !p.variantOf || !list.some((x) => x.id === p.variantOf));
+    const nameOf = (p) => (familyOf(p).length > 1 ? p.name : label(p));
+    const priceOf = (p) => { const f = familyOf(p); return f.length > 1 ? `${tt('Des de')} ${money(lang, f[0].price)}` : money(lang, p.price); };
+    const sizeLinks = (p, current) => (familyOf(p).length > 1 ? `<div class="sizes"><div class="sizes-row">${familyOf(p).map((x) => `<a class="size${x.id === current ? ' is-on' : ''}" href="${urlOf(lang, 'product', slugOf(x))}"><span class="size-name">${esc(x.variant || '')}</span><span class="size-price">${money(lang, x.price)}</span></a>`).join('')}</div></div>` : '');
+
     // ---- Portada ----
     const cats = D.categories.map((c) => `<li><a href="${urlOf(lang, 'category', c.id)}">${esc(c.name)}</a> · ${esc(c.blurb || '')}</li>`).join('');
     const svcs = D.services.map((s) => `<li><a href="${urlOf(lang, 'service', s.slug)}">${esc(s.name)}</a> · ${esc(s.short || '')}</li>`).join('');
@@ -173,7 +181,7 @@ async function main() {
       body: `<section class="wrap page-head"><h1>${esc(H.h1)}</h1><p class="lead">${esc(H.lead)}</p>
         <p><a class="btn btn-lg" href="${urlOf(lang, 'sand')}">${esc(tt(SAND.note.link))}</a></p></section>
         <section class="wrap"><h2>${esc(content.sand[lang].h1)}</h2><p>${esc(content.sand[lang].intro)}</p>
-        <ul>${D.products.filter(isPetro).map((p) => `<li><a href="${urlOf(lang, 'product', slugOf(p))}">${esc(label(p))}</a> · ${money(lang, p.price)}</li>`).join('')}</ul></section>
+        <ul>${mains(D.products.filter(isPetro)).map((p) => `<li><a href="${urlOf(lang, 'product', slugOf(p))}">${esc(nameOf(p))}</a> · ${priceOf(p)}</li>`).join('')}</ul></section>
         <section class="wrap"><ul>${cats}</ul><ul>${svcs}</ul>
         <p><a href="${urlOf(lang, 'landing')}">${esc(L.h1)}</a> · <a href="${urlOf(lang, 'guide')}">${esc(tt('Guia de fosa en sorra'))}</a></p></section>`,
     });
@@ -210,7 +218,7 @@ async function main() {
       ],
       body: `${nav(lang)}<article class="wrap legal sand-page"><h1>${esc(A.h1)}</h1><p class="lead">${esc(A.intro)}</p>
         <h2>${esc(A.formats)}</h2>
-        <div class="sand-formats">${formats.map((p) => `<a href="${urlOf(lang, 'product', slugOf(p))}">${(p.images || [])[0] ? `<img src="${esc(p.images[0])}" alt="${esc(`${tt(SAND.note.title)}: ${label(p)}`)}" loading="lazy">` : ''}<b>${esc(label(p))}</b><span>${money(lang, p.price)}</span></a>`).join('')}</div>
+        ${mains(formats).map((p) => `<div class="sand-one">${(p.images || [])[0] ? `<a href="${urlOf(lang, 'product', slugOf(p))}"><img src="${esc(p.images[0])}" alt="${esc(`${tt(SAND.note.title)}: ${nameOf(p)}`)}" loading="lazy"></a>` : ''}<div><a href="${urlOf(lang, 'product', slugOf(p))}"><b>${esc(nameOf(p))}</b></a><p>${priceOf(p)}</p>${sizeLinks(p)}</div></div>`).join('')}
         ${A.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>${ps.map((x) => `<p>${esc(x)}</p>`).join('')}${delft && /delft/i.test(h) ? `<p><a class="link" href="${urlOf(lang, 'product', slugOf(delft))}">${esc(label(delft))}</a></p>` : ''}`).join('')}
         <h2>${faqTitle}</h2>
         ${A.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}
@@ -234,7 +242,7 @@ async function main() {
         jsonld: [crumbs([['Fundicat', SITE + urlOf(lang, 'home')], [c.name, SITE + urlOf(lang, 'category', c.id)]])],
         body: `${nav(lang)}<section class="wrap page-head"><h1>${esc(c.name)}</h1><p class="lead">${esc(c.blurb || '')}</p>
           ${c.id === 'sorres' ? `<p><a class="link" href="${urlOf(lang, 'sand')}">${esc(tt(SAND.note.link))}</a></p>` : ''}</section>
-          <section class="wrap"><ul>${items.map((p) => `<li><a href="${urlOf(lang, 'product', slugOf(p))}">${esc(p.name)} ${esc(p.variant || '')}</a> · ${money(lang, p.price)}</li>`).join('')}</ul></section>`,
+          <section class="wrap"><ul>${mains(items).map((p) => `<li><a href="${urlOf(lang, 'product', slugOf(p))}">${esc(nameOf(p))}</a> · ${priceOf(p)}</li>`).join('')}</ul></section>`,
       });
     }
 
@@ -259,10 +267,12 @@ async function main() {
           hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: 'ES', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14, returnMethod: 'https://schema.org/ReturnByMail' },
         },
       };
+      const parent = p.variantOf && D.products.find((x) => x.id === p.variantOf);
       page({
-        lang, kind: 'product', key: slug, title: seo ? seo[0] : `${full} | Fundicat`, description: desc, image: img, jsonld: [ld, org, crumbs([['Fundicat', SITE + urlOf(lang, 'home')], [cat?.name || '', SITE + urlOf(lang, 'category', p.category)], [full, url]])],
+        lang, kind: 'product', key: slug, mainKey: parent ? slugOf(parent) : undefined, title: seo ? seo[0] : `${full} | Fundicat`, description: desc, image: img, jsonld: [ld, org, crumbs([['Fundicat', SITE + urlOf(lang, 'home')], [cat?.name || '', SITE + urlOf(lang, 'category', p.category)], [full, url]])],
         body: `${nav(lang)}<section class="wrap pdp"><div class="pdp-info"><h1>${esc(p.name)}</h1><p class="muted">${esc(p.variant || '')}</p>
           ${img ? `<img class="seo-img" src="${esc(img)}" alt="${esc(petro ? `${tt(SAND.note.title)}: ${label(p)}` : full)}">` : ''}
+          ${sizeLinks(p, p.id)}
           <p class="price">${money(lang, p.price)}</p><p>${esc(Number(p.stock) > 0 ? tt('En estoc.') : '')}</p>
           ${(p.description || []).map((d) => `<p>${esc(d)}</p>`).join('')}
           <dl>${Object.entries(p.specs || {}).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -306,8 +316,7 @@ async function main() {
   write('es/index.html', fs.readFileSync(path.join(OUT, 'index.html'), 'utf8'));
 
   // Productes per a Google Merchant Center (fitxes gratuïtes a Google Shopping), en castellà.
-  const groupOf = (p) => { const main = p.variantOf || p.id; return catalogs.es.products.some((x) => x.id !== p.id && (x.id === main || x.variantOf === main)) ? main : ''; };
-  const feed = catalogs.es.products.filter((p) => (p.images || []).length && Number(p.price) > 0).map((p) => {
+  const feed = catalogs.es.products.filter((p) => (p.images || []).length && Number(p.price) > 0 && !(p.variantOf && catalogs.es.products.some((x) => x.id === p.variantOf))).map((p) => {
     const seo = content.products.es[p.id];
     const title = seo ? seo[0].replace(' | Fundicat', '') : `${p.name} ${p.variant || ''}`.trim();
     const text = [p.short, ...(p.description || [])].filter(Boolean).join(' ');
@@ -315,7 +324,6 @@ async function main() {
       id: p.id, title, description: text || title, link: SITE + urlOf('es', 'product', slugOf(p)), image_link: p.images[0],
       availability: Number(p.stock) > 0 ? 'in_stock' : 'out_of_stock', price: `${Number(p.price).toFixed(2)} EUR`,
       condition: 'new', brand: 'Fundicat', identifier_exists: 'no',
-      ...(groupOf(p) ? { item_group_id: groupOf(p) } : {}),
       ...(p.weight ? { shipping_weight: `${p.weight} kg` } : {}),
       ...(isPetro(p) ? { color: 'Rojo', material: 'PetroBond' } : {}),
     };

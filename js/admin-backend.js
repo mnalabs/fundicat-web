@@ -70,6 +70,8 @@
       const main = c.variantOf && draft.products.find((x) => x.id === c.variantOf);
       if (!main || main.variantOf) continue;
       ['name', 'short', 'category'].forEach((f) => { c[f] = main[f]; });
+      // Un sol anunci: les fotos són les del principal (els colors tenen les seves).
+      if (main.variantType !== 'color' && (main.images || []).length) c.images = [...main.images];
       c.description = [...(main.description || [])];
       c.i18n = JSON.parse(JSON.stringify(c.i18n || {}));
       for (const l of ['ca', 'es', 'en', 'it']) {
