@@ -17,22 +17,22 @@ module.exports = {
   // Títol i descripció per a Google de cada format de PetroBond ({price} = preu actual).
   products: {
     ca: {
-      'petrobond-5': ['Sorra de fosa PetroBond 5 kg (sorra vermella) | Fundicat', 'Sorra vermella PetroBond de 5 kg, aglutinada amb oli, per fondre alumini, bronze, llautó, plata i or. Sense aigua i reutilitzable. {price}.'],
+      'petrobond-5': ['Comprar sorra vermella de fosa PetroBond | Fundicat', 'Sorra vermella de fosa PetroBond de {min} a {max}, des de {from}. Aglutinada amb oli, per fondre alumini, bronze, llautó, plata i or. Enviament i recollida a Manresa.'],
       'p-tapfj1to': ['Sorra de fosa PetroBond 10 kg (sorra vermella) | Fundicat', "Sorra vermella PetroBond de 10 kg per a motlles de fosa d'alumini, bronze, llautó i plata. Aglutinada amb oli i reutilitzable. {price}."],
       'n-sorra-petrobond-25-kg': ['Sorra de fosa PetroBond, format de taller | Fundicat', 'Sorra vermella PetroBond en format de taller per a caixes de motlle grans. Aglutinada amb oli i reutilitzable. {price}.'],
     },
     es: {
-      'petrobond-5': ['Arena roja PetroBond 5 kg para fundición | Fundicat', 'Arena roja de fundición PetroBond de 5 kg, aglutinada con aceite, para fundir aluminio, bronce, latón, plata y oro. Sin agua y reutilizable. {price}.'],
+      'petrobond-5': ['Comprar arena roja de fundición PetroBond | Fundicat', 'Arena roja de fundición PetroBond de {min} a {max}, desde {from}. Aglutinada con aceite, para fundir aluminio, bronce, latón, plata y oro. Envío en España.'],
       'p-tapfj1to': ['Arena de fundición PetroBond 10 kg (arena roja) | Fundicat', 'Arena roja PetroBond de 10 kg para moldes de fundición de aluminio, bronce, latón y plata. Aglutinada con aceite y reutilizable. {price}.'],
       'n-sorra-petrobond-25-kg': ['Arena de fundición PetroBond formato taller | Fundicat', 'Arena roja PetroBond en formato taller para cajas de moldeo grandes. Aglutinada con aceite y reutilizable. {price}.'],
     },
     en: {
-      'petrobond-5': ['PetroBond red casting sand 5 kg | Fundicat', '5 kg of oil-bonded red PetroBond foundry sand for casting aluminium, bronze, brass, silver and gold. No water needed, reusable. {price}.'],
+      'petrobond-5': ['Buy PetroBond red casting sand | Fundicat', 'Red PetroBond casting sand from {min} to {max}, from {from}. Oil-bonded, for aluminium, bronze, brass, silver and gold. Shipped from Spain.'],
       'p-tapfj1to': ['PetroBond foundry sand 10 kg (red casting sand) | Fundicat', '10 kg of red PetroBond sand for aluminium, bronze, brass and silver sand moulds. Oil-bonded and reusable. {price}.'],
       'n-sorra-petrobond-25-kg': ['PetroBond foundry sand, workshop size | Fundicat', 'Red PetroBond sand in workshop size for large flasks. Oil-bonded and reusable. {price}.'],
     },
     it: {
-      'petrobond-5': ['Sabbia rossa PetroBond 5 kg da fonderia | Fundicat', 'Sabbia rossa PetroBond da 5 kg legata a olio per fondere alluminio, bronzo, ottone, argento e oro. Senza acqua e riutilizzabile. {price}.'],
+      'petrobond-5': ['Comprare sabbia rossa da fonderia PetroBond | Fundicat', 'Sabbia rossa PetroBond da {min} a {max}, a partire da {from}. Legata a olio, per alluminio, bronzo, ottone, argento e oro. Spedizione dalla Spagna.'],
       'p-tapfj1to': ['Sabbia da fonderia PetroBond 10 kg (sabbia rossa) | Fundicat', 'Sabbia rossa PetroBond da 10 kg per stampi di alluminio, bronzo, ottone e argento. Legata a olio e riutilizzabile. {price}.'],
       'n-sorra-petrobond-25-kg': ['Sabbia da fonderia PetroBond, formato officina | Fundicat', 'Sabbia rossa PetroBond in formato officina per staffe grandi. Legata a olio e riutilizzabile. {price}.'],
     },
@@ -40,9 +40,9 @@ module.exports = {
   // Pàgina principal de la sorra de fosa: respon «arena de fundición», «arena roja», «PetroBond», «arena Delft»…
   sand: {
     ca: {
-      title: 'Sorra de fosa PetroBond (sorra vermella): formats i preus',
+      title: 'Sorra vermella de fosa: què és i com es fa servir',
       description: 'Sorra vermella de fosa PetroBond aglutinada amb oli: formats i preus, per a quins metalls serveix, com es fa servir i diferències amb la sorra Delft i la sorra verda.',
-      h1: 'Sorra de fosa PetroBond (sorra vermella)',
+      h1: 'Sorra vermella de fosa PetroBond: què és i com es fa servir',
       intro: "La PetroBond és una sorra de motlleig fina, de color vermellós, aglutinada amb oli. Es fa servir per fer motlles de sorra a joieria, fosa artística i petits tallers: no s'ha d'humitejar, copia bé el detall i es pot tornar a fer servir.",
       formats: 'Formats i preus',
       sections: [
@@ -63,9 +63,9 @@ module.exports = {
       ],
     },
     es: {
-      title: 'Arena de fundición roja PetroBond: formatos y precios',
+      title: 'Arena roja de fundición: qué es y cómo se usa',
       description: 'Arena roja de fundición PetroBond aglutinada con aceite: formatos y precios, para qué metales sirve, cómo se usa y diferencias con la arena Delft y la arena verde.',
-      h1: 'Arena de fundición PetroBond (arena roja)',
+      h1: 'Arena roja de fundición PetroBond: qué es y cómo se usa',
       intro: 'La PetroBond es una arena de moldeo fina, de color rojizo, aglutinada con aceite. Se usa para hacer moldes de fundición en arena en joyería, fundición artística y pequeños talleres: no hay que humedecerla, copia bien el detalle y se puede volver a usar.',
       formats: 'Formatos y precios',
       sections: [
@@ -86,9 +86,9 @@ module.exports = {
       ],
     },
     en: {
-      title: 'PetroBond red foundry sand: sizes and prices',
+      title: 'Red casting sand: what it is and how to use it',
       description: 'Oil-bonded red PetroBond foundry sand: sizes and prices, which metals it suits, how to use it and how it differs from Delft clay and green sand.',
-      h1: 'PetroBond foundry sand (red casting sand)',
+      h1: 'PetroBond red casting sand: what it is and how to use it',
       intro: 'PetroBond is a fine, reddish, oil-bonded moulding sand. It is used to make sand moulds in jewellery, art casting and small workshops: it needs no water, picks up detail well and can be used again.',
       formats: 'Sizes and prices',
       sections: [
@@ -109,9 +109,9 @@ module.exports = {
       ],
     },
     it: {
-      title: 'Sabbia da fonderia rossa PetroBond: formati e prezzi',
+      title: "Sabbia rossa da fonderia: cos'è e come si usa",
       description: 'Sabbia rossa da fonderia PetroBond legata a olio: formati e prezzi, per quali metalli, come si usa e differenze con la sabbia Delft e la terra verde.',
-      h1: 'Sabbia da fonderia PetroBond (sabbia rossa)',
+      h1: "Sabbia rossa da fonderia PetroBond: cos'è e come si usa",
       intro: 'La PetroBond è una sabbia da formatura fine, di colore rossiccio, legata a olio. Si usa per gli stampi in sabbia in gioielleria, fusione artistica e piccole officine: non va inumidita, riproduce bene i dettagli e si può riutilizzare.',
       formats: 'Formati e prezzi',
       sections: [

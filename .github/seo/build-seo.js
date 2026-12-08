@@ -59,6 +59,7 @@ function loadSand() {
   return {
     slugs: read('SEO_SLUGS', /const SEO_SLUGS = (\{[^}]*\});/),
     note: read('SAND_NOTE', /const SAND_NOTE = (\{[\s\S]*?\n  \});/),
+    faq: read('SAND_FAQ', /const SAND_FAQ = (\{[\s\S]*?\n  \});/),
   };
 }
 const isPetro = (p) => p.category === 'sorres' && /petrobond/i.test(`${p.name} ${p.id} ${p.slug}`);
@@ -254,7 +255,12 @@ async function main() {
       const url = SITE + urlOf(lang, 'product', slug);
       const seo = content.products[lang]?.[p.id];
       const petro = isPetro(p);
-      const desc = seo ? seo[1].replace('{price}', money(lang, p.price)) : [p.short, `${money(lang, p.price)}.`].filter(Boolean).join(' ');
+      const fam = familyOf(p);
+      const byWeight = [...fam].sort((a, b) => (Number(a.weight) || 0) - (Number(b.weight) || 0));
+      const fill = (s) => s.replace('{price}', money(lang, p.price)).replace('{min}', byWeight[0]?.variant || '').replace('{max}', byWeight[byWeight.length - 1]?.variant || '').replace('{from}', money(lang, fam[0]?.price ?? p.price));
+      const desc = seo ? fill(seo[1]) : [p.short, `${money(lang, p.price)}.`].filter(Boolean).join(' ');
+      const mainOfSand = petro && !p.variantOf;
+      const faq = SAND.faq[lang];
       pictures[`product|${slug}`] = p.images || [];
       const img = (p.images || [])[0];
       const ld = {
@@ -267,16 +273,25 @@ async function main() {
           hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: 'ES', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14, returnMethod: 'https://schema.org/ReturnByMail' },
         },
       };
+      // Un producte amb mides: Google rep el grup sencer (nom, mides i preus de cadascuna).
+      const offerOf = (x) => ({ ...ld.offers, url: SITE + urlOf(lang, 'product', slugOf(x)), price: Number(x.price).toFixed(2), availability: Number(x.stock) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' });
+      const group = !p.variantOf && fam.length > 1 ? {
+        '@context': 'https://schema.org', '@type': 'ProductGroup', name: petro ? `${tt(SAND.note.title)} PetroBond` : p.name, description: ld.description, url, brand: ld.brand, productGroupID: p.id,
+        ...(img ? { image: p.images } : {}), variesBy: ['https://schema.org/size'],
+        hasVariant: byWeight.map((x) => ({ '@type': 'Product', name: `${petro ? `${tt(SAND.note.title)} PetroBond` : x.name} ${x.variant}`, sku: x.sku, size: x.variant, description: ld.description, image: (x.images || [])[0] || img, ...(petro ? { color: ld.color, material: ld.material } : {}), offers: offerOf(x) })),
+      } : null;
+      const faqLd = mainOfSand ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.items.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) } : null;
       const parent = p.variantOf && D.products.find((x) => x.id === p.variantOf);
       page({
-        lang, kind: 'product', key: slug, mainKey: parent ? slugOf(parent) : undefined, title: seo ? seo[0] : `${full} | Fundicat`, description: desc, image: img, jsonld: [ld, org, crumbs([['Fundicat', SITE + urlOf(lang, 'home')], [cat?.name || '', SITE + urlOf(lang, 'category', p.category)], [full, url]])],
-        body: `${nav(lang)}<section class="wrap pdp"><div class="pdp-info"><h1>${esc(p.name)}</h1><p class="muted">${esc(p.variant || '')}</p>
+        lang, kind: 'product', key: slug, mainKey: parent ? slugOf(parent) : undefined, title: seo ? fill(seo[0]) : `${full} | Fundicat`, description: desc, image: img, jsonld: [group || ld, ...(faqLd ? [faqLd] : []), org, crumbs([['Fundicat', SITE + urlOf(lang, 'home')], [cat?.name || '', SITE + urlOf(lang, 'category', p.category)], [full, url]])],
+        body: `${nav(lang)}<section class="wrap pdp"><div class="pdp-info"><h1>${esc(petro ? `${tt(SAND.note.title)} PetroBond` : p.name)}</h1><p class="muted">${esc(p.variant || '')}</p>
           ${img ? `<img class="seo-img" src="${esc(img)}" alt="${esc(petro ? `${tt(SAND.note.title)}: ${label(p)}` : full)}">` : ''}
           ${sizeLinks(p, p.id)}
           <p class="price">${money(lang, p.price)}</p><p>${esc(Number(p.stock) > 0 ? tt('En estoc.') : '')}</p>
           ${(p.description || []).map((d) => `<p>${esc(d)}</p>`).join('')}
           <dl>${Object.entries(p.specs || {}).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           ${petro ? `<div class="sand-note"><h2>${esc(tt(SAND.note.title))}</h2><p>${esc(tt(SAND.note.text))}</p><ul>${SAND.note.points.map((x) => `<li>${esc(tt(x))}</li>`).join('')}</ul><a class="link" href="${urlOf(lang, 'sand')}">${esc(tt(SAND.note.link))}</a></div>` : ''}
+          ${mainOfSand ? `<div class="sand-faq"><h2>${esc(faq.title)}</h2>${faq.items.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</div>` : ''}
           <p><a class="btn btn-lg" href="/#/producte/${esc(p.slug)}">${esc(tt('Afegeix a la cistella'))}</a></p></div></section>`,
       });
       // L'adreça antiga continua funcionant (la pàgina diu quina és la bona).
@@ -318,7 +333,7 @@ async function main() {
   // Productes per a Google Merchant Center (fitxes gratuïtes a Google Shopping), en castellà.
   const feed = catalogs.es.products.filter((p) => (p.images || []).length && Number(p.price) > 0 && !(p.variantOf && catalogs.es.products.some((x) => x.id === p.variantOf))).map((p) => {
     const seo = content.products.es[p.id];
-    const title = seo ? seo[0].replace(' | Fundicat', '') : `${p.name} ${p.variant || ''}`.trim();
+    const title = isPetro(p) && !p.variantOf ? `Arena roja de fundición PetroBond ${p.variant} para moldes de aluminio, bronce y plata` : seo ? seo[0].replace(' | Fundicat', '') : `${p.name} ${p.variant || ''}`.trim();
     const text = [p.short, ...(p.description || [])].filter(Boolean).join(' ');
     const f = {
       id: p.id, title, description: text || title, link: SITE + urlOf('es', 'product', slugOf(p)), image_link: p.images[0],

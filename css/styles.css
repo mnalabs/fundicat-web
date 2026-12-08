@@ -817,6 +817,11 @@ body.lb-open { overflow: hidden; }
 .seo-img { max-width: 420px; width: 100%; height: auto; border-radius: var(--r); }
 @media (max-width: 734px) { .sand-home { grid-template-columns: 1fr; } }
 
+.sand-faq { max-width: 760px; margin-top: 48px; }
+.sand-faq details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.sand-faq summary { cursor: pointer; font-weight: 600; }
+.sand-faq p { margin: 10px 0 0; color: var(--muted); }
+
 /* Fitxa: mides (variants) i compartir */
 .pdp-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .share { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; }

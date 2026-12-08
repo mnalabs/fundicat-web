@@ -48,6 +48,40 @@
   const SAND_PATH = { ca: '/sorra-de-fosa/', es: '/es/arena-de-fundicion/', en: '/en/foundry-casting-sand/', it: '/it/sabbia-da-fonderia/' };
   // Adreces per a Google quan la del catàleg no diu què és el producte (id del producte: adreça).
   const SEO_SLUGS = { 'p-tapfj1to': 'arena-petrobond-10kg' };
+  const SAND_FAQ = {
+    ca: { title: "Preguntes sobre la sorra vermella", items: [
+      ["Quanta sorra vermella necessito?", "Multiplica el llarg, l'ample i l'alt interiors de la caixa de motlle (les dues meitats) en centímetres i divideix-ho per 1000: són els litres. Compta uns 1,5 kg de sorra per litre i afegeix-hi un 20 % de marge. Per exemple, una caixa de 15 × 12 × 8 cm necessita uns 2,5 kg."],
+      ["Quin format triar?", "El de 2 kg serveix per provar i per a anells i penjolls; el de 5 kg, per al taller de joieria; els de 10 i 30 kg, per a peces d’alumini o bronze, caixes grans i cursos."],
+      ["Serveix per fondre alumini, plata o bronze?", "Sí: alumini, bronze, llautó, coure, plata i or. No és la sorra per a ferro ni acer."],
+      ["És una alternativa a la sorra Delft?", "Sí. Totes dues van aglutinades amb oli i es compacten en una caixa sense aigua. La sorra vermella surt més a compte per quilo quan les peces o les caixes són grans."],
+      ["Cal preparar-la abans de fer-la servir?", "No cal humitejar-la ni barrejar-hi res: tamisa-la, desfés els grumolls i compacta-la. Fes servir pols separadora entre les dues meitats."],
+      ["Com arriba la comanda?", "Embalada i amb el preu d'enviament calculat abans de pagar. També la pots recollir al taller de Manresa."],
+    ] },
+    es: { title: "Preguntas sobre la arena roja", items: [
+      ["¿Cuánta arena roja necesito?", "Multiplica el largo, el ancho y el alto interiores de la caja de moldeo (las dos mitades) en centímetros y divide entre 1000: son los litros. Calcula unos 1,5 kg de arena por litro y añade un 20 % de margen. Por ejemplo, una caja de 15 × 12 × 8 cm necesita unos 2,5 kg."],
+      ["¿Qué formato elegir?", "El de 2 kg sirve para probar y para anillos y colgantes; el de 5 kg, para el taller de joyería; los de 10 y 30 kg, para piezas de aluminio o bronce, cajas grandes y cursos."],
+      ["¿Sirve para fundir aluminio, plata o bronce?", "Sí: aluminio, bronce, latón, cobre, plata y oro. No es la arena para hierro ni acero."],
+      ["¿Es una alternativa a la arena Delft?", "Sí. Las dos van aglutinadas con aceite y se compactan en una caja sin agua. La arena roja sale más a cuenta por kilo cuando las piezas o las cajas son grandes."],
+      ["¿Hay que prepararla antes de usarla?", "No hay que mojarla ni mezclarle nada: tamízala, deshaz los grumos y compáctala. Usa polvo separador entre las dos mitades."],
+      ["¿Cómo llega el pedido?", "Embalado y con el precio del envío calculado antes de pagar. También puedes recogerlo en el taller de Manresa."],
+    ] },
+    en: { title: "Questions about red casting sand", items: [
+      ["How much red sand do I need?", "Multiply the inner length, width and height of your flask (both halves) in centimetres and divide by 1000: that is the volume in litres. Allow about 1.5 kg of sand per litre plus a 20% margin. For example, a 15 × 12 × 8 cm flask needs about 2.5 kg."],
+      ["Which size should I choose?", "2 kg is good for trying it out and for rings and pendants; 5 kg for a jewellery bench; 10 and 30 kg for aluminium or bronze parts, large flasks and classes."],
+      ["Can I cast aluminium, silver or bronze with it?", "Yes: aluminium, bronze, brass, copper, silver and gold. It is not the sand for iron or steel."],
+      ["Is it an alternative to Delft clay?", "Yes. Both are oil-bonded and rammed into a flask without water. Red sand is better value per kilo for larger parts or flasks."],
+      ["Do I need to prepare it first?", "No water and nothing to mix in: sieve it, break up lumps and ram it. Use parting powder between the two halves."],
+      ["How is it delivered?", "Packed, with the shipping price calculated before you pay. You can also collect it at our workshop in Manresa, Spain."],
+    ] },
+    it: { title: "Domande sulla sabbia rossa", items: [
+      ["Quanta sabbia rossa mi serve?", "Moltiplica lunghezza, larghezza e altezza interne della staffa (le due metà) in centimetri e dividi per 1000: sono i litri. Calcola circa 1,5 kg di sabbia per litro e aggiungi un 20% di margine. Per esempio, una staffa di 15 × 12 × 8 cm richiede circa 2,5 kg."],
+      ["Quale formato scegliere?", "Quello da 2 kg per provare e per anelli e ciondoli; da 5 kg per il banco orafo; da 10 e 30 kg per pezzi in alluminio o bronzo, staffe grandi e corsi."],
+      ["Va bene per fondere alluminio, argento o bronzo?", "Sì: alluminio, bronzo, ottone, rame, argento e oro. Non è la sabbia per ghisa o acciaio."],
+      ["È un'alternativa alla sabbia Delft?", "Sì. Entrambe sono legate a olio e si compattano in staffa senza acqua. La sabbia rossa conviene di più al chilo con pezzi o staffe grandi."],
+      ["Va preparata prima dell'uso?", "Niente acqua e niente da mescolare: setacciala, sciogli i grumi e compattala. Usa il distaccante tra le due metà."],
+      ["Come arriva l'ordine?", "Imballato, con il costo di spedizione calcolato prima di pagare. Puoi anche ritirarlo in officina a Manresa, Spagna."],
+    ] },
+  };
   const SAND_NOTE = {
     title: 'Sorra de fosa vermella',
     text: 'La PetroBond és una sorra vermella de fosa aglutinada amb oli, per fer motlles de sorra per a alumini, bronze, llautó, coure, plata i or.',
@@ -460,7 +494,7 @@
       </div>
       <div class="pdp-info">
         ${tag(p)}
-        <div class="pdp-title"><h1>${esc(p.name)}<span class="variant">${esc(p.variant)}</span></h1>
+        <div class="pdp-title"><h1>${isPetro(p) ? `${esc(t(SAND_NOTE.title))} PetroBond` : esc(p.name)}<span class="variant">${esc(p.variant)}</span></h1>
           <button type="button" class="share" data-share="${esc(p.slug)}" aria-label="${t('Comparteix')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>${t('Comparteix')}</span></button></div>
         <p class="lead">${esc(p.short)}</p>
         ${sizes}
@@ -508,6 +542,7 @@
       </div>
     </section>
     <div class="wrap">${bundle(p.id)}</div>
+    ${isPetro(p) ? (() => { const f = SAND_FAQ[window.I18N.lang] || SAND_FAQ.es; return `<section class="wrap sand-faq"><h2>${esc(f.title)}</h2>${f.items.map(([question, answer]) => `<details><summary>${esc(question)}</summary><p>${esc(answer)}</p></details>`).join('')}</section>`; })() : ''}
     <section class="section section-alt">
       <div class="wrap">
         <div class="section-title"><h2>${t('També et pot interessar.')}</h2></div>
