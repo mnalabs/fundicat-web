@@ -349,6 +349,28 @@
 
   const PIN = '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M18 32s10-9.5 10-17a10 10 0 0 0-20 0c0 7.5 10 17 10 17z"/><circle cx="18" cy="15" r="3.5"/></svg>';
 
+  const HERO_SLIDES = [
+    { src: '/img/portada/p1.jpg', pos: '50% 30%' },
+    { src: '/img/portada/p2.jpg', pos: '50% 50%' },
+    { src: '/img/portada/p3.jpg', pos: '50% 50%' },
+    { src: '/img/portada/p4.jpg', pos: '50% 50%' },
+    { src: '/img/portada/p5.jpg', pos: '50% 50%' },
+  ];
+  let heroTimer = null;
+  function bindHero() {
+    clearInterval(heroTimer);
+    const root = document.querySelector('[data-hero]'); if (!root) return;
+    const imgs = [...root.querySelectorAll('.hero-photo')]; const dots = [...root.querySelectorAll('.hero-dot')];
+    if (imgs.length < 2) return;
+    let i = 0;
+    const show = (n) => { i = (n + imgs.length) % imgs.length; imgs.forEach((x, k) => x.classList.toggle('is-on', k === i)); dots.forEach((x, k) => x.classList.toggle('is-on', k === i)); };
+    const play = () => { clearInterval(heroTimer); if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) heroTimer = setInterval(() => { if (!document.hidden) show(i + 1); }, 5500); };
+    dots.forEach((d) => d.addEventListener('click', () => { show(+d.dataset.slide); play(); }));
+    let x0 = null;
+    root.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { show(i + (dx < 0 ? 1 : -1)); play(); } }, { passive: true });
+    play();
+  }
   views.home = () => {
     const freeFrom = config.shipping.zones?.[0]?.freeFrom || 0;
     const free = pricing.rawMoney(freeFrom);
@@ -358,9 +380,11 @@
     // Productes de portada: recomanats o, si no n'hi ha (p. ex. ja són a la cistella), els de la botiga
     const recItems = recommend.forYou(10);
     const homeItems = recItems.length ? recItems : catalog.list({}).slice(0, 10);
+    const slides = h.heroImage ? [h.heroImage, ...HERO_SLIDES] : HERO_SLIDES;
     return `
-    <section class="hero-dark ${h.heroImage ? 'has-photo' : ''}">
-      ${h.heroImage ? `<img class="hero-photo" src="${esc(h.heroImage)}" alt="">` : ''}
+    <section class="hero-dark has-photo" data-hero>
+      <div class="hero-slides" aria-hidden="true">${slides.map((s, i) => `<img class="hero-photo ${i ? '' : 'is-on'}" src="${esc(s.src || s)}" alt="" style="object-position:${esc(s.pos || '50% 50%')}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}</div>
+      ${slides.length > 1 ? `<div class="hero-dots">${slides.map((_, i) => `<button type="button" class="hero-dot ${i ? '' : 'is-on'}" data-slide="${i}" aria-label="${t('Foto')} ${i + 1}"></button>`).join('')}</div>` : ''}
       <div class="wrap hero-copy">
         <h1>${esc(h.heroTitle || t('Tot per fondre metall.'))}</h1>
         <p class="lead">${esc(h.heroLead || t('Sorres de fosa, crisols, forns i peces a mida per a joiers i fundidors.'))}</p>
@@ -369,7 +393,6 @@
           <a class="btn btn-lg btn-outline-light" href="#/serveis">${t('Encarrega una peça')}</a>
         </div>
       </div>
-      ${h.heroImage ? '' : `<div class="hero-art">${POUR_ART(t('Il·lustració d\'un crisol abocant metall fos en un motlle de sorra'))}</div>`}
     </section>
 
     <section class="trust">
@@ -1387,6 +1410,7 @@
   }
 
   function bind(name, arg) {
+    if (name === 'home') bindHero(); else clearInterval(heroTimer);
     if (name === 'compte') bindAccount(parse().params);
     if (name === 'factura') bindInvoice(parse().params);
     if (name === 'baixa' || name === 'confirma') bindMkt(name, parse().params);

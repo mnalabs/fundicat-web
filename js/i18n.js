@@ -342,6 +342,7 @@
     ['Ara no', 'Ahora no', 'Not now', 'Non ora'],
     ['Instal·la l\'app', 'Instalar la app', 'Install the app', 'Installa l\'app'],
     ['Comparteix', 'Compartir', 'Share', 'Condividi'],
+    ['Foto', 'Foto', 'Photo', 'Foto'],
     ['{name} s\'ha afegit a la cistella.', '{name} se ha añadido a la cesta.', '{name} has been added to your basket.', '{name} è stato aggiunto al carrello.'],
     ['S\'han afegit {n} productes a la cistella.', 'Se han añadido {n} productos a la cesta.', '{n} items have been added to your basket.', 'Sono stati aggiunti {n} prodotti al carrello.'],
     ['Veure la cistella', 'Ver la cesta', 'View basket', 'Vedi il carrello'],
