@@ -163,7 +163,8 @@
     box.querySelector('.lb-close').focus();
   }
 
-  const tag = (p) => (p.badge ? `<span class="tag">${esc(t(p.badge))}</span>` : p.exemple ? `<span class="tag tag-muted">${t('Producte d\'exemple')}</span>` : '');
+  const badgeKind = (b) => (/of+ert|\bsale\b/i.test(b || '') ? 'is-sale' : /venut|vendid|best|venduto/i.test(b || '') ? 'is-best' : '');
+  const tag = (p) => (p.badge ? `<span class="tag ${badgeKind(p.badge)}">${esc(t(p.badge))}</span>` : p.exemple ? `<span class="tag tag-muted">${t('Producte d\'exemple')}</span>` : '');
   const addLabel = (p) => esc(t('Afegeix {name} a la cistella', { name: fullName(p) }));
 
   // Cartell d'oferta: si alguna variant és en oferta, es veu a la targeta abans d'entrar.
@@ -481,7 +482,7 @@
         <div class="sizes" role="group" aria-label="${t(vlabel)}">
           <p class="sizes-label"><b>${t(vlabel)}:</b> ${esc(p.variant)}</p>
           <div class="sizes-row">${family.map((x) => `<a class="size ${x.badge ? 'has-badge' : ''} ${x.id === p.id ? 'is-on' : ''} ${x.stock > 0 ? '' : 'is-out'}" href="#/producte/${esc(SEO_SLUGS[x.id] || x.slug)}" ${x.id === p.id ? 'aria-current="true"' : ''}>
-            ${x.badge ? `<span class="size-badge ${/of+ert|\bsale\b/i.test(x.badge) ? 'is-sale' : ''}">${esc(t(x.badge))}</span>` : ''}<span class="size-name">${vtype === 'color' && x.swatch ? `<i class="dot" style="background:${esc(x.swatch)}"></i>` : ''}${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${vtype === 'pes' && kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
+            ${x.badge ? `<span class="size-badge ${badgeKind(x.badge)}">${esc(t(x.badge))}</span>` : ''}<span class="size-name">${vtype === 'color' && x.swatch ? `<i class="dot" style="background:${esc(x.swatch)}"></i>` : ''}${esc(x.variant)}</span><span class="size-price">${m(x.price)}</span>${vtype === 'pes' && kgOf(x) ? `<span class="size-kg">${m(x.price / kgOf(x))}/kg</span>` : ''}
           </a>`).join('')}</div>
         </div>` : '';
     return `
@@ -493,7 +494,7 @@
         ${(p.images || []).length > 1 ? `<div class="thumbs">${p.images.map((src, i) => `<button type="button" class="thumb ${i ? '' : 'is-on'}" data-thumb="${esc(src)}" aria-label="${esc(fullName(p))} ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}
       </div>
       <div class="pdp-info">
-        ${tag(p)}
+        ${family.length > 1 ? '' : tag(p)}
         <div class="pdp-title"><h1>${isPetro(p) ? `${esc(t(SAND_NOTE.title))} PetroBond` : esc(p.name)}<span class="variant">${esc(p.variant)}</span></h1>
           <button type="button" class="share" data-share="${esc(p.slug)}" aria-label="${t('Comparteix')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>${t('Comparteix')}</span></button></div>
         <p class="lead">${esc(p.short)}</p>
@@ -1349,9 +1350,19 @@
     return { name: name || 'home', arg, params: new URLSearchParams(query), anchor };
   }
 
+  let lastFam = '';
   function render() {
     const { name, arg, params, anchor } = parse();
     const view = views[name] || views.notFound;
+    // Triar una altra variant del mateix producte no ha de fer saltar la pàgina a dalt de tot
+    let famKey = '';
+    if (name === 'producte') {
+      const al = Object.keys(SEO_SLUGS).find((id) => SEO_SLUGS[id] === arg);
+      const pp = catalog.bySlug(arg) || (al && catalog.byId(al));
+      famKey = pp ? (pp.variantOf || pp.id) : '';
+    }
+    const keepY = famKey && famKey === lastFam ? window.scrollY : null;
+    lastFam = famKey;
     rowSeq = 0;
     if (!['checkout', 'comanda', 'legal'].includes(name) && !(name === 'compte' && params.get('next') === 'checkout')) cart.endDirect();
     paintBar();
@@ -1362,7 +1373,7 @@
     $$('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === navKey || a.dataset.nav === svcId));
     closeMenus();
     if (anchor) document.getElementById(anchor)?.scrollIntoView(); // salt directe: la vista s'acaba de pintar
-    else window.scrollTo(0, 0);
+    else window.scrollTo(0, keepY == null ? 0 : keepY);
     bind(name, arg);
     updateCount();
   }
