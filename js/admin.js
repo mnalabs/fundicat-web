@@ -216,7 +216,7 @@
     draft.config.company = { name: "Fundicat", nif: "", address: "", registry: "", email: "fundicatsl@gmail.com", phone: "623 008 521", ...(draft.config.company || {}) };
     const s = draft.config.shipping || (draft.config.shipping = {});
     draft.config.cancel = { hours: 24, ...(draft.config.cancel || {}) };
-    s.packlink = { enabled: false, marginPct: 0, marginFixed: 0, addVat: false, pickupEnabled: true, pickupCarriers: 'InPost', ...(s.packlink || {}) };
+    s.packlink = { enabled: false, apiActive: true, marginPct: 0, marginFixed: 0, addVat: false, pickupEnabled: true, pickupCarriers: 'InPost', ...(s.packlink || {}) };
     s.packlink.box = { l: 30, w: 20, h: 15, ...(s.packlink.box || {}) };
     if (!Array.isArray(s.packlink.disabled)) s.packlink.disabled = [];
     s.flat = { standard: false, express: false, maxKg: 30, ...(s.flat || {}) };
@@ -1239,9 +1239,11 @@
   const SHIP_NAMES = { home: 'Domicili', express: 'Express 24 h', pickup: 'Recollida al taller' };
   const isOpen = (o) => o.status === 'pagada'; // només es prepara el que està pagat
   const isPickup = (o) => o.delivery?.method === 'pickup';
-  const isCarrier = (o) => o.delivery?.method === 'carrier'; // transportista triat pel client (Packlink)
+  const isScPoint = (o) => o.delivery?.method === 'carrier' && String(o.delivery?.serviceId || '').startsWith('sc:'); // punt de Correos Express: l'etiqueta la crea Sendcloud
+  const isCarrier = (o) => o.delivery?.method === 'carrier' && !isScPoint(o); // transportista triat pel client (Packlink)
   const isFlat = (o) => !!o.delivery?.flat; // estàndard o ràpid amb preu propi
-  const shipOf = (o) => (isCarrier(o) ? (o.delivery.name || 'Transportista')
+  const shipOf = (o) => (isScPoint(o) ? 'Correos Express · punt'
+    : isCarrier(o) ? (o.delivery.name || 'Transportista')
     : isFlat(o) ? (o.delivery.method === 'express' ? 'Ràpid' : 'Estàndard') : SHIP_NAMES[o.delivery?.method] || 'Domicili');
   const needsReview = (o) => !!o.delivery?.oversize;
   const toPrepare = () => orders.filter((o) => isOpen(o) && !isPickup(o));
@@ -1371,7 +1373,7 @@
                 </dl>
                 ${o.delivery?.carrierCost != null ? `<dl class="meta"><div><dt>Ha pagat el client</dt><dd>${o.shipping ? eur(o.shipping) : 'Res'}${o.delivery.free ? ' <span class="badge badge-ok">Enviament gratuït</span>' : ''}</dd></div><div><dt>Et cobra el transportista</dt><dd>${eur(o.delivery.carrierCost)} <span class="muted small">amb IVA</span></dd></div><div><dt>Diferència</dt><dd class="${o.shipping - o.delivery.carrierCost < 0 ? 'low' : ''}">${eur(o.shipping - o.delivery.carrierCost)}</dd></div></dl>` : ''}
                 ${o.labelError ? `<p class="small low">Error en crear l'etiqueta automàtica: ${esc(o.labelError)}</p>` : ''}
-                ${o.delivery?.pickupPoint ? `<div class="notice"><p class="small"><b>Recollida en punt: el client ha triat aquest punt.</b></p><p class="small">${esc(o.delivery.pickupPoint.name)}<br>${esc(o.delivery.pickupPoint.address)}<br>${esc(o.delivery.pickupPoint.zip)} ${esc(o.delivery.pickupPoint.city)}<br><span class="muted">Codi del punt: ${esc(o.delivery.pickupPoint.id)}</span></p><p class="muted small">A Packlink PRO, crea l'enviament amb el mateix servei i tria aquest punt com a destinació.</p></div>` : ''}
+                ${o.delivery?.pickupPoint ? `<div class="notice"><p class="small"><b>Recollida en punt: el client ha triat aquest punt.</b></p><p class="small">${esc(o.delivery.pickupPoint.name)}<br>${esc(o.delivery.pickupPoint.address)}<br>${esc(o.delivery.pickupPoint.zip)} ${esc(o.delivery.pickupPoint.city)}<br><span class="muted">Codi del punt: ${esc(o.delivery.pickupPoint.id)}</span></p><p class="muted small">${isScPoint(o) ? 'Toca «Crea l\'etiqueta»: la fa Sendcloud cap a aquest punt de Correos Express.' : 'A Packlink PRO, crea l\'enviament amb el mateix servei i tria aquest punt com a destinació.'}</p></div>` : ''}
                 ${isCarrier(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${esc(o.delivery.carrier || '')}${o.delivery.service ? ` · ${esc(o.delivery.service)}` : ''}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p>
                   <p class="muted small">Crea l'enviament a Packlink PRO amb aquest transportista${o.delivery.packages?.[0] ? ` (${o.delivery.packages.length > 1 ? `${o.delivery.packages.length} paquets: ` : 'paquet de '}${o.delivery.packages.map((p) => `${esc(p.length)} × ${esc(p.width)} × ${esc(p.height)} cm, ${esc(p.weight)} kg`).join(' + ')})` : ''} i després desa aquí el número de seguiment.</p>${/inpost/i.test(`${o.delivery.carrier || ''} ${o.delivery.service || o.delivery.name || o.delivery.label || ''}`) ? '<p class="muted small"><b>InPost:</b> el paquet el deixes tu en una taquilla o punt InPost (a Packlink PRO tries quin i, a la taquilla, escanejes el codi de l\'etiqueta).</p>' : ''}</div>` : ''}
                 ${isFlat(o) ? `<div class="notice"><p class="small"><b>El client ha triat ${o.delivery.method === 'express' ? 'enviament ràpid' : 'enviament estàndard'}</b> i ha pagat ${eur(o.shipping)} d'enviament.</p><p class="muted small">${o.delivery.method === 'express' ? 'Envia-la avui mateix amb un servei de 24 h.' : 'Envia-la amb el servei que prefereixis.'} Crea l'enviament a Packlink PRO i després desa aquí el número de seguiment.</p></div>` : ''}
@@ -1880,6 +1882,7 @@
           <div><dt>Etiquetes d'enviament (Sendcloud)</dt><dd>${!BE.sendcloud ? '<span class="badge">No connectat</span> <span class="muted small">Les etiquetes són de prova.</span>'
             : BE.sendcloudError ? `<span class="badge badge-bad">Error</span> <span class="small">${esc(BE.sendcloudError)}</span>`
             : '<span class="badge badge-ok">Connectat</span>'}</dd></div>
+          <div><dt>Preus de transportistes (Packlink)</dt><dd><label class="switch"><input type="checkbox" data-f="config.shipping.packlink.apiActive" aria-label="Packlink connectat"><i></i></label> <span class="muted small">Si l'apagues, la botiga no consulta Packlink i només ofereix Correos Express (Sendcloud), a domicili i a un punt. Pots tornar-lo a encendre quan vulguis; no es perd res. Recorda tocar Desa.</span></dd></div>
         </dl>
         ${BE.sendcloud ? (() => {
           const list = (BE.sendcloudMethods || []).filter((m) => m.spain && m.id !== 8);

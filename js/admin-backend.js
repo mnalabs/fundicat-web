@@ -137,7 +137,7 @@
       shipping: {
         autoLabel: !!s.autoLabel,
         pickup: { enabled: !!s.pickup?.enabled, address: str(s.pickup?.address, 200) || 'Manresa (Barcelona)' },
-        sendcloud: { methodHome: str(s.sendcloud?.methodHome, 20).replace(/\D/g, ''), methodExpress: str(s.sendcloud?.methodExpress, 20).replace(/\D/g, '') },
+        sendcloud: { methodHome: str(s.sendcloud?.methodHome, 20).replace(/\D/g, ''), methodExpress: str(s.sendcloud?.methodExpress, 20).replace(/\D/g, ''), pointEnabled: s.sendcloud?.pointEnabled !== false },
         zones: (s.zones || []).map((z) => ({
           id: z.id, name: z.name, enabled: !!z.enabled,
           rates: [0, 1, 2, 3, 4].map((i) => round2(num(z.rates?.[i]))), freeFrom: num(z.freeFrom), express: num(z.express),
@@ -150,6 +150,7 @@
         // Preus reals de transportistes (Packlink): s'activa només des del panell.
         packlink: {
           enabled: !!s.packlink?.enabled,
+          apiActive: s.packlink?.apiActive !== false, // interruptor «Packlink connectat»: apagat = només Sendcloud
           marginPct: Math.min(100, Math.max(0, round2(num(s.packlink?.marginPct)))),
           marginFixed: Math.min(50, Math.max(0, round2(num(s.packlink?.marginFixed)))),
           addVat: !!s.packlink?.addVat,
