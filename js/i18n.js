@@ -670,6 +670,8 @@
   S.push(["Llautó","Latón","Brass","Ottone"]);
   // Recollida en punt o taquilla (2026-11)
   S.push(["Recollida en punt","Recogida en punto","Pick-up point","Ritiro in punto"]);
+  S.push(["Entrega en punt de servei","Entrega en punto de servicio","Delivery to a service point","Consegna a un punto di servizio"]);
+  S.push(["Punt o taquilla InPost","Punto o taquilla InPost","InPost point or locker","Punto o locker InPost"]);
   S.push(["Tria on vols recollir-lo","Elige dónde quieres recogerlo","Choose where to pick it up","Scegli dove ritirarlo"]);
   S.push(["Els punts més propers al teu codi postal.","Los puntos más cercanos a tu código postal.","The closest points to your postcode.","I punti più vicini al tuo CAP."]);
   S.push(["Carregant els punts de recollida…","Cargando los puntos de recogida…","Loading pick-up points…","Caricamento dei punti di ritiro…"]);

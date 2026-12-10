@@ -713,7 +713,7 @@
       <div class="pay-options">${q.options.map((o) => `
         <label class="pay ship-opt">
           <input type="radio" name="shipping" value="${esc(o.id)}" ${o.id === selected ? 'checked' : ''}>
-          <span>${o.kind === 'carrier' ? `${esc(o.carrier)}${o.name ? ` · ${esc(o.name)}` : ''}` : shipName(o.id, o.flat)}${o.pickup ? ` <em class="tag-pick">${t('Recollida en punt')}</em>` : ''}<small>${o.id === 'pickup' ? t(SHIP_LABEL[o.id][1], { place: esc(config.shipping.pickup?.address || 'Manresa') }) : o.kind === 'carrier' ? t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, 'carrier', null, o.hours || 24) }) : t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, o.id) })}</small></span>
+          <span>${o.kind === 'carrier' ? `${esc(o.carrier)}${o.name ? ` · ${esc(t(o.name))}` : ''}` : shipName(o.id, o.flat)}${o.pickup ? ` <em class="tag-pick">${t('Recollida en punt')}</em>` : ''}<small>${o.id === 'pickup' ? t(SHIP_LABEL[o.id][1], { place: esc(config.shipping.pickup?.address || 'Manresa') }) : o.kind === 'carrier' ? t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, 'carrier', null, o.hours || 24) }) : t('Entrega estimada: {range}.', { range: etaRange(q.zoneId, o.id) })}</small></span>
           <b>${o.price ? m(o.price) : t('Gratuït')}</b>
         </label>`).join('')}
       </div>
