@@ -211,3 +211,112 @@ module.exports = {
     },
   },
 };
+
+// ---- Ampliació SEO de la sorra (desembre 2026): respon les cerques reals de la gent ----
+// «petrobond sand for sale», «petrobond vs green sand», «casting sand for aluminum / types / preparation»,
+// «arena roja fundición», «arena roja joyas / anillos». Es fusiona amb el contingut de dalt.
+const EXTRA = {
+  ca: {
+    meta: {
+      title: 'Sorra vermella de fosa PetroBond: comprar, usos i com es fa servir',
+      description: 'Compra sorra vermella de fosa PetroBond (aglutinada amb oli) en 5 kg, 10 kg i format de taller. Propietats, usos, PetroBond contra sorra verda i Delft, per a alumini, bronze, plata i or.',
+      h1: 'Sorra vermella de fosa PetroBond: aglutinada amb oli, per a alumini, bronze i joieria',
+    },
+    sections: [
+      ['Tipus de sorra de fosa i alternatives a la PetroBond', ["Les sorres de fosa principals són la sorra verda (sorra de sílice aglutinada amb argila i aigua), les sorres aglutinades amb oli com la PetroBond i la sorra Delft, i les sorres amb aglutinants químics (resina o silicat de sodi), que es fan servir sobretot en foneries industrials.", "Per a joieria, fosa artística i petits tallers, normalment es tria entre sorra verda i sorra aglutinada amb oli. La d'oli és més fàcil per començar: no necessita aigua i no s'asseca entre sessions."]],
+      ['Propietats de la sorra PetroBond', ['Gra fi que copia bé el detall, color vermellós quan és nova, aglutinant d\'oli en lloc d\'aigua i argila, i una textura que manté la forma en compactar-la.', "No cal humitejar-la, es manté treballable entre sessions si es guarda tapada i es pot reutilitzar moltes vegades un cop retirada la capa cremada."]],
+      ['Quina sorra de fosa per a alumini, bronze, plata i or', ["La PetroBond es fa servir per a metalls no fèrrics: alumini, bronze, llautó, coure, plata i or. Per a acer i ferro cal una sorra feta per a metalls fèrrics, no una d'aglutinada amb oli.", 'Per a peces petites, com anells i penjolls, compacta-la en una caixa petita; per a peces més grans, fes servir una caixa més gran i deixa més gruix de sorra al voltant del model.']],
+      ['Com preparar la sorra abans de fer-la servir', ["Desfés els grumolls i tamisa-la. Ben preparada, ha de mantenir la forma quan n'estrenys un grapat a la mà. Si es desfà i no queda unida, s'ha eixugat o ha perdut l'oli.", 'Compacta-la per capes al voltant del model, amb força però de manera uniforme, perquè el motlle no s\'esfondri en obrir-lo.']],
+    ],
+    green: ['PetroBond contra sorra verda', ["L'aglutinant: la sorra verda porta argila i aigua; la PetroBond porta oli, de manera que no s'ha d'humitejar mai.", "El manteniment: la sorra verda s'ha de mantenir a la humitat justa i s'asseca; la PetroBond es manté treballable entre sessions si es guarda tapada.", "L'acabat i el fum: la PetroBond dona una superfície fina, però l'oli fa fum en colar i cal retirar la capa cremada.", 'Si comences i vols evitar controlar la humitat, la PetroBond és l\'opció més senzilla.']],
+    faq: [
+      ['On es pot comprar sorra PetroBond?', 'A la botiga de Fundicat, en 5 kg, 10 kg i format de taller, enviada des de Manresa a Espanya, Portugal, França, Itàlia i Alemanya, amb el preu d\'enviament calculat al pagament.'],
+      ['PetroBond o sorra verda: quina és millor?', "Depèn del que facis. La PetroBond no necessita aigua i és còmoda per a joieria, fosa artística i tallers petits; la sorra verda és la clàssica de les foneries i exigeix controlar la humitat."],
+      ['Quina és la millor sorra de fosa per a alumini?', "Per a alumini, bronze, plata i or, una sorra aglutinada amb oli com la PetroBond és una opció habitual: no necessita aigua i copia bé el detall. No és per a acer ni ferro."],
+      ['Quins tipus de sorra de fosa hi ha?', "Sorra verda (argila i aigua), sorra aglutinada amb oli (PetroBond, Delft) i sorres amb aglutinants químics (resina, silicat de sodi)."],
+      ['Com es prepara la sorra PetroBond?', "Desfés els grumolls, tamisa-la i compacta-la a la caixa. No necessita aigua. Si s'ha eixugat, es reacondiciona amb una mica d'oli."],
+    ],
+  },
+  es: {
+    meta: {
+      title: 'Arena roja de fundición PetroBond: comprar, usos y cómo se usa',
+      description: 'Compra arena roja de fundición PetroBond (aglutinada con aceite) en 5 kg, 10 kg y formato taller. Propiedades, usos, PetroBond frente a arena verde y Delft, para aluminio, bronce, plata y oro.',
+      h1: 'Arena roja de fundición PetroBond: aglutinada con aceite, para aluminio, bronce y joyería',
+    },
+    sections: [
+      ['Tipos de arena de fundición y alternativas a la PetroBond', ['Las arenas de fundición principales son la arena verde (arena de sílice aglutinada con arcilla y agua), las arenas aglutinadas con aceite como la PetroBond y la arena Delft, y las arenas con aglutinantes químicos (resina o silicato de sodio), que se usan sobre todo en fundiciones industriales.', 'Para joyería, fundición artística y pequeños talleres, normalmente se elige entre arena verde y arena aglutinada con aceite. La de aceite es más fácil para empezar: no necesita agua y no se seca entre sesiones.']],
+      ['Propiedades de la arena PetroBond', ['Grano fino que copia bien el detalle, color rojizo cuando es nueva, aglutinante de aceite en lugar de agua y arcilla, y una textura que mantiene la forma al compactarla.', 'No hay que humedecerla, se mantiene trabajable entre sesiones si se guarda tapada y se puede reutilizar muchas veces una vez retirada la capa quemada.']],
+      ['Qué arena de fundición usar para aluminio, bronce, plata y oro', ['La PetroBond se usa para metales no férreos: aluminio, bronce, latón, cobre, plata y oro. Para acero y hierro hace falta una arena hecha para metales férreos, no una aglutinada con aceite.', 'Para piezas pequeñas, como anillos y colgantes, compáctala en una caja pequeña; para piezas más grandes, usa una caja mayor y deja más grosor de arena alrededor del modelo.']],
+      ['Cómo preparar la arena antes de usarla', ['Deshaz los grumos y tamízala. Bien preparada, debe mantener la forma al apretar un puñado en la mano. Si se deshace y no queda unida, se ha secado o ha perdido el aceite.', 'Compáctala por capas alrededor del modelo, con fuerza pero de forma uniforme, para que el molde no se hunda al abrirlo.']],
+    ],
+    green: ['Arena PetroBond frente a arena verde', ['El aglutinante: la arena verde lleva arcilla y agua; la PetroBond lleva aceite, así que nunca hay que humedecerla.', 'El mantenimiento: la arena verde hay que mantenerla con la humedad justa y se seca; la PetroBond se mantiene trabajable entre sesiones si se guarda tapada.', 'El acabado y el humo: la PetroBond da una superficie fina, pero el aceite hace humo al colar y hay que retirar la capa quemada.', 'Si empiezas y quieres evitar controlar la humedad, la PetroBond es la opción más sencilla.']],
+    faq: [
+      ['¿Dónde comprar arena PetroBond?', 'En la tienda de Fundicat, en 5 kg, 10 kg y formato taller, enviada desde Manresa a España, Portugal, Francia, Italia y Alemania, con el precio del envío calculado al pagar.'],
+      ['¿Arena PetroBond o arena verde: cuál es mejor?', 'Depende de lo que hagas. La PetroBond no necesita agua y es cómoda para joyería, fundición artística y talleres pequeños; la arena verde es la clásica de las fundiciones y exige controlar la humedad.'],
+      ['¿Cuál es la mejor arena de fundición para aluminio?', 'Para aluminio, bronce, plata y oro, una arena aglutinada con aceite como la PetroBond es una opción habitual: no necesita agua y copia bien el detalle. No es para acero ni hierro.'],
+      ['¿Qué tipos de arena de fundición hay?', 'Arena verde (arcilla y agua), arena aglutinada con aceite (PetroBond, Delft) y arenas con aglutinantes químicos (resina, silicato de sodio).'],
+      ['¿Cómo se prepara la arena PetroBond?', 'Deshaz los grumos, tamízala y compáctala en la caja. No necesita agua. Si se ha secado, se reacondiciona con un poco de aceite.'],
+    ],
+  },
+  en: {
+    meta: {
+      title: 'PetroBond casting sand for sale: red oil-bonded sand',
+      description: 'Buy PetroBond casting sand (red, oil-bonded) in 5 kg, 10 kg and workshop sizes. Properties, uses, PetroBond vs green sand and Delft clay, for aluminium, bronze, silver and gold. Ships from Spain.',
+      h1: 'PetroBond casting sand: red oil-bonded sand for aluminium, bronze and jewellery',
+    },
+    sections: [
+      ['Types of casting sand and alternatives to PetroBond', ['The main casting sands are green sand (silica sand bonded with clay and water), oil-bonded sands such as PetroBond and Delft clay, and chemically bonded sands (resin or sodium silicate), which are mostly used in industrial foundries.', 'For jewellery, art casting and small workshops, the choice is usually between green sand and an oil-bonded sand. Oil-bonded sand is easier to start with because it needs no water and does not dry out between sessions.']],
+      ['PetroBond properties', ['A fine grain that picks up detail, a reddish colour when new, an oil binder instead of water and clay, and a texture that holds its shape when rammed.', 'It needs no tempering with water, stays workable between sessions if stored covered, and can be reused many times once the burnt layer is removed.']],
+      ['Which casting sand for aluminium, bronze, silver and gold', ['PetroBond is used for non-ferrous metals: aluminium, bronze, brass, copper, silver and gold. For steel and iron you need a sand made for ferrous metals, not an oil-bonded sand.', 'For small pieces such as rings and pendants, ram it into a small flask; for larger pieces, use a bigger flask and leave more sand around the pattern.']],
+      ['How to prepare casting sand before use', ['Break up lumps and sieve it. Properly prepared sand should hold its shape when you squeeze a handful in your hand. If it crumbles and will not hold together, it has dried out or lost its oil.', 'Ram it in layers around the pattern, firm but even, so the mould does not collapse when you open it.']],
+    ],
+    green: ['PetroBond vs green sand', ['Binder: green sand uses clay and water; PetroBond uses oil, so you never wet it.', 'Upkeep: green sand has to be kept at the right moisture and dries out; PetroBond stays workable between sessions if stored covered.', 'Finish and smoke: PetroBond gives a fine surface, but the oil smokes when poured and the burnt layer must be removed.', 'If you are starting out and want to avoid controlling moisture, PetroBond is the simpler option.']],
+    faq: [
+      ['Where can I buy PetroBond casting sand?', 'In the Fundicat shop, in 5 kg, 10 kg and workshop sizes, shipped from Manresa, Spain to Spain, Portugal, France, Italy and Germany, with the shipping cost shown at checkout.'],
+      ['PetroBond vs green sand: which is better?', 'It depends on what you cast. PetroBond needs no water and suits jewellery, art casting and small workshops; green sand is the classic foundry sand and needs its moisture controlled.'],
+      ['What is the best casting sand for aluminium?', 'For aluminium, bronze, silver and gold, an oil-bonded sand such as PetroBond is a common choice: it needs no water and picks up fine detail. It is not for steel or iron.'],
+      ['What are the types of casting sand?', 'Green sand (clay and water), oil-bonded sand (PetroBond, Delft clay) and chemically bonded sands (resin, sodium silicate).'],
+      ['How do I prepare PetroBond sand?', 'Break up lumps, sieve it and ram it into the flask. It needs no water. If it has dried out, recondition it with a little oil.'],
+    ],
+  },
+  it: {
+    meta: {
+      title: 'Sabbia rossa da fonderia PetroBond: acquistare, usi e come si usa',
+      description: 'Acquista sabbia rossa da fonderia PetroBond (legata a olio) in 5 kg, 10 kg e formato officina. Proprietà, usi, PetroBond contro terra verde e Delft, per alluminio, bronzo, argento e oro.',
+      h1: 'Sabbia rossa da fonderia PetroBond: legata a olio, per alluminio, bronzo e gioielleria',
+    },
+    sections: [
+      ['Tipi di sabbia da fonderia e alternative alla PetroBond', ['Le sabbie da fonderia principali sono la terra verde (sabbia silicea legata con argilla e acqua), le sabbie legate a olio come la PetroBond e la sabbia Delft, e le sabbie con leganti chimici (resina o silicato di sodio), usate soprattutto nelle fonderie industriali.', "Per gioielleria, fusione artistica e piccole officine, di solito si sceglie tra terra verde e sabbia legata a olio. Quella a olio è più facile per iniziare: non richiede acqua e non si secca tra una sessione e l'altra."]],
+      ['Proprietà della sabbia PetroBond', ["Grana fine che riproduce bene i dettagli, colore rossiccio da nuova, legante a olio al posto di acqua e argilla, e una consistenza che mantiene la forma quando viene compattata.", "Non va inumidita, resta lavorabile tra una sessione e l'altra se conservata coperta e si può riutilizzare molte volte dopo aver tolto lo strato bruciato."]],
+      ['Quale sabbia da fonderia per alluminio, bronzo, argento e oro', ['La PetroBond si usa per metalli non ferrosi: alluminio, bronzo, ottone, rame, argento e oro. Per acciaio e ghisa serve una sabbia fatta per i metalli ferrosi, non una legata a olio.', 'Per pezzi piccoli, come anelli e ciondoli, compattala in una staffa piccola; per pezzi più grandi usa una staffa più grande e lascia più sabbia intorno al modello.']],
+      ['Come preparare la sabbia prima di usarla', ["Sciogli i grumi e setacciala. Ben preparata, deve mantenere la forma quando ne stringi una manciata nella mano. Se si sbriciola e non resta unita, si è seccata o ha perso l'olio.", 'Compattala a strati intorno al modello, con forza ma in modo uniforme, perché lo stampo non ceda quando lo apri.']],
+    ],
+    green: ['PetroBond contro terra verde', ["Il legante: la terra verde usa argilla e acqua; la PetroBond usa olio, quindi non va mai inumidita.", "La manutenzione: la terra verde va tenuta all'umidità giusta e si secca; la PetroBond resta lavorabile tra una sessione e l'altra se conservata coperta.", "La finitura e il fumo: la PetroBond dà una superficie fine, ma l'olio fa fumo durante la colata e lo strato bruciato va rimosso.", "Se inizi e vuoi evitare di controllare l'umidità, la PetroBond è l'opzione più semplice."]],
+    faq: [
+      ['Dove posso comprare la sabbia PetroBond?', 'Nel negozio Fundicat, in 5 kg, 10 kg e formato officina, spedita da Manresa in Spagna, Portogallo, Francia, Italia e Germania, con il costo di spedizione calcolato al pagamento.'],
+      ['PetroBond o terra verde: quale è meglio?', 'Dipende da cosa fondi. La PetroBond non richiede acqua e va bene per gioielleria, fusione artistica e piccole officine; la terra verde è la classica delle fonderie e richiede di controllare l\'umidità.'],
+      ["Qual è la migliore sabbia da fonderia per l'alluminio?", "Per alluminio, bronzo, argento e oro, una sabbia legata a olio come la PetroBond è una scelta comune: non richiede acqua e riproduce bene i dettagli. Non è per acciaio né ghisa."],
+      ['Quali tipi di sabbia da fonderia esistono?', 'Terra verde (argilla e acqua), sabbia legata a olio (PetroBond, Delft) e sabbie con leganti chimici (resina, silicato di sodio).'],
+      ['Come si prepara la sabbia PetroBond?', "Sciogli i grumi, setacciala e compattala nella staffa. Non richiede acqua. Se si è seccata, si ricondiziona con un po' d'olio."],
+    ],
+  },
+};
+const LANDING_EXTRA = {
+  ca: { title: 'Sorra vermella per fondre joies i anells | PetroBond | Fundicat', h1: 'Sorra vermella per fondre joies i anells', faq: ['Es pot fer un anell amb sorra vermella de fosa?', "Sí. Es fa el motlle en sorra amb el model de l'anell, s'obre el bebedor i es cola el metall. Per a peces petites es fa servir una caixa de motlle petita."] },
+  es: { title: 'Arena roja para fundir joyas y anillos | PetroBond | Fundicat', h1: 'Arena roja para fundir joyas y anillos', faq: ['¿Se puede hacer un anillo con arena roja de fundición?', 'Sí. Se hace el molde en arena con el modelo del anillo, se abre el bebedero y se cuela el metal. Para piezas pequeñas se usa una caja de moldeo pequeña.'] },
+  en: { title: 'Casting sand for jewellery and rings | PetroBond | Fundicat', h1: 'Casting sand for jewellery and rings', faq: ['Can I make a ring with red casting sand?', 'Yes. You make the sand mould with the ring pattern, cut the sprue and pour the metal. For small pieces, use a small flask.'] },
+  it: { title: 'Sabbia rossa per fondere gioielli e anelli | PetroBond | Fundicat', h1: 'Sabbia rossa per fondere gioielli e anelli', faq: ["Si può fare un anello con la sabbia rossa da fonderia?", "Sì. Si fa lo stampo in sabbia con il modello dell'anello, si apre il canale di colata e si cola il metallo. Per pezzi piccoli si usa una staffa piccola."] },
+};
+for (const lang of Object.keys(EXTRA)) {
+  const s = module.exports.sand[lang];
+  const x = EXTRA[lang];
+  Object.assign(s, x.meta);
+  s.sections = s.sections.map((sec) => (/verda|verde|green/i.test(sec[0]) ? x.green : sec));
+  s.sections.splice(s.sections.length - 1, 0, ...x.sections); // abans de «Seguretat»
+  s.faq.push(...x.faq);
+  const L = module.exports.landing[lang];
+  const le = LANDING_EXTRA[lang];
+  L.title = le.title;
+  L.h1 = le.h1;
+  L.faq.push(le.faq);
+}
