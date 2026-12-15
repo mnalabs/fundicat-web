@@ -346,6 +346,9 @@
     ['{name} s\'ha afegit a la cistella.', '{name} se ha añadido a la cesta.', '{name} has been added to your basket.', '{name} è stato aggiunto al carrello.'],
     ['S\'han afegit {n} productes a la cistella.', 'Se han añadido {n} productos a la cesta.', '{n} items have been added to your basket.', 'Sono stati aggiunti {n} prodotti al carrello.'],
     ['Veure la cistella', 'Ver la cesta', 'View basket', 'Vedi il carrello'],
+    ['Afegit a la cistella', 'Añadido a la cesta', 'Added to basket', 'Aggiunto al carrello'],
+    ['Sovint es compra amb això', 'Se suele comprar con esto', 'Often bought with this', 'Spesso acquistato insieme'],
+    ['Tanca', 'Cerrar', 'Close', 'Chiudi'],
 
     // Materials difícils de trobar
     ['Difícils de trobar', 'Difíciles de encontrar', 'Hard to find', 'Introvabili'],

@@ -567,6 +567,24 @@ a.contact-card b { color: var(--link); }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border: 1px solid var(--line); color: var(--ink); padding: 14px 20px; border-radius: 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, .12); display: flex; gap: 16px; align-items: center; font-size: .9rem; width: max-content; max-width: calc(100% - 32px); animation: toast .3s ease-out; }
 .toast a { color: var(--link); white-space: nowrap; }
+
+.add-pop { position: fixed; right: 20px; bottom: 20px; z-index: 55; width: min(380px, calc(100% - 32px)); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 48px rgba(0, 0, 0, .18); padding: 18px 18px 16px; animation: toast .25s ease-out; }
+.add-pop[hidden] { display: none; }
+.add-pop-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.add-pop-x:hover { background: var(--alt); color: var(--ink); }
+.add-pop-title { font-size: .92rem; padding-right: 28px; line-height: 1.35; }
+.add-pop-title span { color: var(--ok); font-weight: 700; }
+.add-pop .ship-meter { padding: 12px 0 6px; font-size: .86rem; }
+.add-pop-sub { margin-top: 10px; font-size: .78rem; color: var(--muted); }
+.add-pop-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.add-pop-list li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.add-pop-art .art { width: 52px; height: 52px; border-radius: 8px; overflow: hidden; }
+.add-pop-list div { display: flex; flex-direction: column; gap: 2px; font-size: .86rem; line-height: 1.3; min-width: 0; }
+.add-pop-list div a:hover { color: var(--link); }
+.add-pop-list div span { color: var(--muted); }
+.add-pop-actions { display: flex; gap: 8px; margin-top: 14px; }
+.add-pop-actions .btn { flex: 1; }
+@media (max-width: 600px) { .add-pop { right: 16px; left: 16px; bottom: 12px; width: auto; } }
 @keyframes toast { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* ---------- Responsive ---------- */

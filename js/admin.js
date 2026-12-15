@@ -869,7 +869,7 @@
 
             <section class="card" data-sec="prod:detalls">
               <h2>Es compren junts</h2>
-              <p class="muted small">Fins a 6 productes. Surten a "Es compren junts sovint" i a les recomanacions.</p>
+              <p class="muted small">Fins a 6 productes. Els 2 primers que no tingui ja el client surten al cartell en afegir aquest producte a la cistella; tots surten a "Es compren junts sovint" i a les recomanacions.</p>
               <div class="checks" id="related">${others.map((o) => `<label><input type="checkbox" value="${esc(o.id)}" ${(p.related || []).includes(o.id) ? 'checked' : ''}> ${esc(o.name)} <span class="muted">${esc(o.variant)}</span></label>`).join('')}</div>
             </section>
             <section class="card" data-sec="prod:traduccions">

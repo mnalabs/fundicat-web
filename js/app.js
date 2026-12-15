@@ -1692,8 +1692,39 @@
     const id = add.dataset.add || add.dataset.addQty;
     const qty = add.dataset.addQty ? Math.max(1, +$('#qty').value || 1) : 1;
     cart.add(id, qty);
-    toast(`<span>${t('{name} s\'ha afegit a la cistella.', { name: esc(fullName(catalog.byId(id))) })}</span>${toCart()}`);
+    if (add.closest('.add-pop')) { showAddPop(add.closest('.add-pop').dataset.lead, id); return; }
+    if (catalog.byId(id)) showAddPop(id, id);
+    else toast(`<span>${t('{name} s\'ha afegit a la cistella.', { name: esc(fullName(catalog.byId(id))) })}</span>${toCart()}`);
   });
+
+  // Cartell en afegir a la cistella: què s'ha afegit, quant falta per l'enviament gratuït
+  // i fins a 2 productes que es compren sovint amb aquest (els «relacionats» del panell).
+  function showAddPop(leadId, addedId) {
+    const lead = catalog.byId(leadId), added = catalog.byId(addedId);
+    if (!lead || !added) return;
+    const main = (lead.variantOf && catalog.byId(lead.variantOf)) || lead;
+    const inCart = new Set(cart.lines.map((l) => l.id));
+    const sug = (main.related || []).map(catalog.byId).filter((p) => p && !p.variantOf && !inCart.has(p.id)).slice(0, 2);
+    const dest = shipDest.get();
+    const tot = cart.totals(dest || undefined);
+    const freeFrom = (dest && tot.quote.freeFrom) || config.shipping.zones?.[0]?.freeFrom || 0;
+    const pct = freeFrom > 0 ? Math.min(100, (tot.subtotal / freeFrom) * 100) : 0;
+    let pop = $('.add-pop');
+    if (!pop) { pop = document.createElement('aside'); pop.className = 'add-pop'; pop.setAttribute('role', 'dialog'); document.body.appendChild(pop); }
+    pop.dataset.lead = leadId;
+    pop.innerHTML = `
+      <button type="button" class="add-pop-x" data-pop-close aria-label="${t('Tanca')}">✕</button>
+      <p class="add-pop-title"><span aria-hidden="true">✓</span> ${t('Afegit a la cistella')}: <b>${esc(fullName(added))}</b></p>
+      ${freeFrom > 0 ? `<div class="ship-meter"><p>${tot.toFree > 0 ? t('Afegeix {amount} més per tenir enviament gratuït.', { amount: pricing.rawMoney(tot.toFree) }) : t('Tens enviament gratuït.')}</p><div class="meter"><span style="width:${pct}%"></span></div></div>` : ''}
+      ${sug.length ? `<p class="add-pop-sub">${t('Sovint es compra amb això')}</p>
+      <ul class="add-pop-list">${sug.map((p) => `<li><a href="#/producte/${p.slug}" class="add-pop-art">${art(p)}</a><div><a href="#/producte/${p.slug}">${esc(fullName(p))}</a><span>${m(p.price)}</span></div><button class="btn btn-sm btn-secondary" data-add="${p.id}" aria-label="${addLabel(p)}">${t('Afegeix')}</button></li>`).join('')}</ul>` : ''}
+      <div class="add-pop-actions"><button type="button" class="btn btn-secondary btn-sm" data-pop-close>${t('Continua comprant')}</button><a class="btn btn-sm" href="#/cistella" data-pop-close>${t('Veure la cistella')}</a></div>`;
+    pop.hidden = false;
+    clearTimeout(pop._t); pop._t = setTimeout(() => { pop.hidden = true; }, 15000);
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-pop-close]')) { const p = $('.add-pop'); if (p) p.hidden = true; } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const p = $('.add-pop'); if (p) p.hidden = true; } });
+  window.addEventListener('hashchange', () => { const p = $('.add-pop'); if (p) p.hidden = true; });
 
   // Selector d'idioma. Els accessos als apartats són sempre visibles a la
   // barra blanca; al mòbil es desplacen en horitzontal.
